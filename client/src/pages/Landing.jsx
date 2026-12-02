@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
@@ -10,7 +10,11 @@ import BoardScene from '../components/landing/BoardScene.jsx';
 import FinalScene from '../components/landing/FinalScene.jsx';
 import SystemStatus from '../components/SystemStatus.jsx';
 import SoundToggle from '../components/landing/SoundToggle.jsx';
-import { setDread, sting } from '../lib/dread.js';
+import { setDread } from '../lib/dread.js';
+import { jumpScare } from '../lib/scare.js';
+import EntryGate from '../components/landing/EntryGate.jsx';
+import Haunt from '../components/landing/Haunt.jsx';
+import ScareFace from '../components/landing/ScareFace.jsx';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -20,6 +24,7 @@ const fullR = () => Math.hypot(window.innerWidth, window.innerHeight);
 
 export default function Landing() {
   const root = useRef(null);
+  const [entered, setEntered] = useState(false);
   useLenis();
 
   useGSAP(
@@ -43,7 +48,12 @@ export default function Landing() {
           pin: true,
           anticipatePin: 1,
           invalidateOnRefresh: true,
-          onUpdate: (self) => setDread(self.progress),
+          onUpdate: (self) => {
+            setDread(self.progress);
+            const bpm = 48 + self.progress * 82;
+            document.documentElement.style.setProperty('--dread', self.progress.toFixed(3));
+            document.documentElement.style.setProperty('--beat', `${(60 / bpm).toFixed(2)}s`);
+          },
         },
       });
 
@@ -61,7 +71,8 @@ export default function Landing() {
         .to('.l-case', { clipPath: () => `circle(${fullR()}px at 50% 55%)`, duration: 1.8, ease: 'power2.in' }, 1.6)
         .to('.hero-lens', { scale: 8, autoAlpha: 0, duration: 1.8, ease: 'power2.in' }, 1.6)
         .to('.hero-bg', { scale: 1.6, duration: 1.8, ease: 'power2.in' }, 1.6)
-        .to('.case-inner', { scale: 1, duration: 1.8, ease: 'power2.out' }, 1.6);
+        .to('.case-inner', { scale: 1, duration: 1.8, ease: 'power2.out' }, 1.6)
+        .fromTo('.case-inner', { filter: 'blur(10px)' }, { filter: 'blur(0px)', duration: 1.6 }, 1.6);
 
       // ── B · the case file opens
       tl.from('.case-head > *', { y: 50, autoAlpha: 0, stagger: 0.15, duration: 0.7 }, 3.2)
@@ -72,7 +83,7 @@ export default function Landing() {
       // ── C · interrogation-room door slides open over the case
       tl.to('.l-sus', { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.4, ease: 'power2.inOut' }, 6.8)
         .to('.case-inner', { scale: 0.85, autoAlpha: 0.2, duration: 1.4 }, 6.8)
-        .fromTo('.sus-inner', { scale: 1.25 }, { scale: 1, duration: 1.4, ease: 'power2.out' }, 6.8);
+        .fromTo('.sus-inner', { scale: 1.25, filter: 'blur(8px)' }, { scale: 1, filter: 'blur(0px)', duration: 1.4, ease: 'power2.out' }, 6.8);
 
       // ── D · suspects line up
       tl.from('.sus-head > *', { y: 40, autoAlpha: 0, stagger: 0.12, duration: 0.6 }, 7.0)
@@ -88,7 +99,7 @@ export default function Landing() {
       // ── E · pull back onto the evidence board
       tl.to('.sus-inner', { scale: 0.6, autoAlpha: 0, duration: 1.4, ease: 'power2.in' }, 11.8)
         .to('.l-board', { autoAlpha: 1, duration: 0.6 }, 12.2)
-        .fromTo('.board-inner', { scale: 2.4 }, { scale: 1, duration: 1.4, ease: 'power2.out' }, 12.2);
+        .fromTo('.board-inner', { scale: 2.4, filter: 'blur(10px)' }, { scale: 1, filter: 'blur(0px)', duration: 1.4, ease: 'power2.out' }, 12.2);
 
       // ── F · red string
       tl.from('.pin-item', { scale: 0, autoAlpha: 0, stagger: 0.15, duration: 0.45, ease: 'back.out(2)' }, 13.4)
@@ -99,7 +110,7 @@ export default function Landing() {
 
       // ── G · zoom into the unknown suspect → final CTA
       tl.to(['.board-head', '.scrawl'], { autoAlpha: 0, duration: 0.5 }, 15.8)
-        .call(sting, null, 15.9)
+        .call(() => tl.scrollTrigger?.direction === 1 && jumpScare(), null, 15.9)
         .fromTo('.flash', { autoAlpha: 0 }, { autoAlpha: 0.9, duration: 0.06 }, 15.9)
         .to('.flash', { autoAlpha: 0, duration: 0.4 }, 15.96)
         .to('.shake', { keyframes: { x: [0, -16, 14, -10, 7, -3, 0], y: [0, 6, -5, 4, -2, 1, 0] }, duration: 0.6 }, 15.9)
@@ -118,7 +129,7 @@ export default function Landing() {
         <span className="font-sc text-xl tracking-[0.25em]">
           CASE<span className="text-blood-bright">FILE</span>
         </span>
-        <span className="font-type text-xs uppercase tracking-widest text-smoke">Build 0.3 · Phase 0</span>
+        <span className="font-type text-xs uppercase tracking-widest text-smoke">Build 0.4 · Phase 0</span>
       </header>
       <div className="progress fixed inset-x-0 top-0 z-50 h-[3px] origin-left scale-x-0 bg-blood-bright" />
 
@@ -145,6 +156,9 @@ export default function Landing() {
       </section>
 
       <SoundToggle />
+      <Haunt active={entered} />
+      <ScareFace />
+      {!entered && <EntryGate onEnter={() => setEntered(true)} />}
 
       <footer className="relative z-10 mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 border-t border-ash px-6 py-6 sm:px-10">
         <SystemStatus />

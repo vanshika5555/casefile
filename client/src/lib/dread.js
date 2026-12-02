@@ -5,6 +5,13 @@ let master = null;
 let beatTimer = null;
 let intensity = 0;
 let lastSting = 0;
+const listeners = new Set();
+const emit = () => listeners.forEach((fn) => fn(!!ctx));
+
+export function onDreadChange(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
 
 function thump(t, vol) {
   const o = ctx.createOscillator();
@@ -65,6 +72,7 @@ export function startDread() {
   lfo.start();
 
   beat();
+  emit();
 }
 
 export function stopDread() {
@@ -75,6 +83,7 @@ export function stopDread() {
   master.gain.linearRampToValueAtTime(0, c.currentTime + 0.5);
   setTimeout(() => c.close(), 600);
   ctx = null;
+  emit();
 }
 
 /** 0 → 1, usually the scroll progress */
@@ -117,4 +126,34 @@ export function sting() {
     o.start(t);
     o.stop(t + 1);
   });
+}
+
+/** a door slowly creaking open */
+export function creak() {
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  const o = ctx.createOscillator();
+  const bp = ctx.createBiquadFilter();
+  const g = ctx.createGain();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(95, t);
+  for (let i = 1; i <= 14; i++) {
+    o.frequency.linearRampToValueAtTime(90 + Math.random() * 70 + i * 3, t + i * 0.1);
+  }
+  bp.type = 'bandpass';
+  bp.frequency.value = 900;
+  bp.Q.value = 9;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.35, t + 0.15);
+  for (let i = 2; i <= 14; i++) g.gain.setValueAtTime(0.12 + Math.random() * 0.25, t + i * 0.1);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+  o.connect(bp).connect(g).connect(master);
+  o.start(t);
+  o.stop(t + 1.7);
+}
+
+/** a low thud — used for power cuts */
+export function thud() {
+  if (!ctx) return;
+  thump(ctx.currentTime + 0.01, 0.9);
 }
