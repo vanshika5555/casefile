@@ -6,6 +6,10 @@ import { requireAuth, requireDb } from '../middleware/auth.js';
 import { generateCase } from '../services/caseGenerator.js';
 import { env } from '../config/env.js';
 import { HttpError, notFound } from '../lib/httpError.js';
+import { z } from 'zod';
+import { validate } from '../middleware/validate.js';
+import { Interrogation, moodFor } from '../models/Interrogation.js';
+import { ask, publicInterrogation, notesFor } from '../services/interrogation.js';
 
 const router = Router();
 router.use(requireDb, requireAuth);
@@ -49,11 +53,58 @@ router.get('/', async (req, res) => {
   });
 });
 
-router.get('/:id', async (req, res) => {
+async function loadCase(req) {
   if (!mongoose.isValidObjectId(req.params.id)) throw notFound('No such case');
   const doc = await Case.findOne({ _id: req.params.id, owner: req.auth.userId }).select('+file');
   if (!doc) throw notFound('No such case');
-  res.json({ ok: true, case: toPublicCase(doc) });
+  return doc;
+}
+
+router.get('/:id', async (req, res) => {
+  const doc = await loadCase(req);
+  const its = await Interrogation.find({ case: doc._id }).lean();
+  const pub = toPublicCase(doc);
+  pub.suspects = pub.suspects.map((s) => {
+    const it = its.find((x) => x.suspectId === s.id);
+    const asked = it ? it.messages.filter((m) => m.role === 'detective').length : 0;
+    const stress = it?.stress ?? 10;
+    return { ...s, interrogation: { asked, questionsLeft: Math.max(0, env.QUESTIONS_PER_SUSPECT - asked), stress, mood: moodFor(stress) } };
+  });
+  pub.notes = its.flatMap((it) => notesFor(doc.file, it));
+  res.json({ ok: true, case: pub });
+});
+
+function findSuspect(doc, sid) {
+  const s = doc.file.suspects.find((x) => x.id === sid);
+  if (!s) throw notFound('No such suspect');
+  return s;
+}
+
+router.get('/:id/suspects/:sid', async (req, res) => {
+  const doc = await loadCase(req);
+  const suspect = findSuspect(doc, req.params.sid);
+  const it = await Interrogation.findOne({ case: doc._id, suspectId: suspect.id });
+  const pub = publicInterrogation(doc.file, it);
+  if (!it) pub.messages = [{ role: 'suspect', text: suspect.opening, mood: 'calm' }];
+  res.json({ ok: true, interrogation: { ...pub, suspectId: suspect.id } });
+});
+
+const askSchema = z.object({ question: z.string().trim().min(2, 'Ask something').max(400, 'Keep it under 400 characters') });
+const asking = new Set();
+
+router.post('/:id/suspects/:sid/ask', validate(askSchema), async (req, res) => {
+  const doc = await loadCase(req);
+  if (doc.status !== 'open') throw new HttpError(409, 'This case is closed.');
+  const suspect = findSuspect(doc, req.params.sid);
+  const key = `${doc._id}:${suspect.id}`;
+  if (asking.has(key)) throw new HttpError(429, 'Let them answer first.');
+  asking.add(key);
+  try {
+    const result = await ask({ caseDoc: doc, owner: req.auth.userId, suspect, question: req.body.question });
+    res.json({ ok: true, interrogation: { ...result, suspectId: suspect.id } });
+  } finally {
+    asking.delete(key);
+  }
 });
 
 export default router;

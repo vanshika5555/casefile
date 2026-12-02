@@ -5,6 +5,7 @@ import Signup from './pages/Signup.jsx';
 import Profile from './pages/Profile.jsx';
 import Cases from './pages/Cases.jsx';
 import CaseFile from './pages/CaseFile.jsx';
+import Interrogation from './pages/Interrogation.jsx';
 import NotFound from './pages/NotFound.jsx';
 import RequireAuth from './components/auth/RequireAuth.jsx';
 
@@ -36,6 +37,14 @@ export default function App() {
           element={
             <RequireAuth>
               <CaseFile />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/case/:id/suspect/:sid"
+          element={
+            <RequireAuth>
+              <Interrogation />
             </RequireAuth>
           }
         />

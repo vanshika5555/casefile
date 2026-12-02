@@ -55,9 +55,20 @@ export function AuthProvider({ children }) {
     return d.user;
   }, []);
 
+  /** re-read the account (stats change as cases are played) */
+  const refreshUser = useCallback(async () => {
+    try {
+      const d = await api('/auth/me');
+      setUser(d.user);
+      return d.user;
+    } catch {
+      return null;
+    }
+  }, []);
+
   const value = useMemo(
-    () => ({ user, status, isAuthed: status === 'authed', login, register, logout, updateProfile }),
-    [user, status, login, register, logout, updateProfile]
+    () => ({ user, status, isAuthed: status === 'authed', login, register, logout, updateProfile, refreshUser }),
+    [user, status, login, register, logout, updateProfile, refreshUser]
   );
 
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>;

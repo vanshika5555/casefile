@@ -72,7 +72,7 @@ function EditPanel({ user, onDone }) {
 
 export default function Profile() {
   const { username } = useParams();
-  const { user: me, logout } = useAuth();
+  const { user: me, logout, refreshUser } = useAuth();
   const navigate = useNavigate();
   const isMine = !username || username.toLowerCase() === me?.username;
 
@@ -83,10 +83,11 @@ export default function Profile() {
 
   useEffect(() => {
     if (!isMine) return;
+    refreshUser();
     api('/cases')
       .then((d) => setRecent(d.cases.slice(0, 4)))
       .catch(() => setRecent([]));
-  }, [isMine]);
+  }, [isMine, refreshUser]);
 
   useEffect(() => {
     if (isMine) return;

@@ -5,6 +5,8 @@ import { roomUrl, ROOM_NAMES } from '../lib/assets.js';
 import AppHeader from '../components/AppHeader.jsx';
 import Portrait from '../components/case/Portrait.jsx';
 import { Loading } from '../components/auth/RequireAuth.jsx';
+import Composure from '../components/case/Composure.jsx';
+import Notebook from '../components/case/Notebook.jsx';
 
 function SectionLabel({ n, children }) {
   return (
@@ -14,7 +16,8 @@ function SectionLabel({ n, children }) {
   );
 }
 
-function SuspectCard({ s }) {
+function SuspectCard({ s, caseId }) {
+  const q = s.interrogation;
   return (
     <article className="group flex flex-col rounded-sm border border-ash bg-soot shadow-2xl transition hover:border-blood-bright/50">
       <Portrait id={s.portraitId} name={s.name} gender={s.gender} className="aspect-[4/5] w-full rounded-t-sm" />
@@ -29,10 +32,14 @@ function SuspectCard({ s }) {
           <span className="uppercase tracking-widest text-paper-dim">Claims · </span>
           {s.alibi}
         </p>
-        <div className="mt-auto pt-4">
-          <button disabled title="Interrogation opens in Phase 3" className="w-full cursor-not-allowed rounded-sm border border-ash py-2.5 font-type text-xs uppercase tracking-[0.25em] text-smoke">
-            Interrogate · soon
-          </button>
+        <div className="mt-auto space-y-3 pt-4">
+          {q?.asked > 0 && <Composure stress={q.stress} mood={q.mood} compact />}
+          <Link
+            to={`/case/${caseId}/suspect/${s.id}`}
+            className="block w-full rounded-sm border border-blood-bright/70 py-2.5 text-center font-type text-xs uppercase tracking-[0.25em] text-paper transition hover:bg-blood"
+          >
+            {q?.asked > 0 ? `Continue · ${q.questionsLeft} left` : 'Interrogate'}
+          </Link>
         </div>
       </div>
     </article>
@@ -143,14 +150,22 @@ export default function CaseFile() {
         <p className="mt-2 font-type text-sm text-smoke">One of them did it. All of them are lying about something.</p>
         <div className={`mt-6 grid gap-5 sm:grid-cols-2 ${c.suspects.length === 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
           {c.suspects.map((s) => (
-            <SuspectCard key={s.id} s={s} />
+            <SuspectCard key={s.id} s={s} caseId={c.id} />
           ))}
+        </div>
+      </section>
+
+      {/* notebook */}
+      <section className="relative z-10 mx-auto mt-16 max-w-6xl px-6 sm:px-10">
+        <SectionLabel n="05">Your notebook</SectionLabel>
+        <div className="mt-4">
+          <Notebook notes={c.notes} suspects={c.suspects} title="Statements and admissions" empty="Empty. Everything a suspect lets slip is written here automatically." />
         </div>
       </section>
 
       {/* rooms */}
       <section className="relative z-10 mx-auto mt-16 max-w-6xl px-6 sm:px-10">
-        <SectionLabel n="05">Rooms to search</SectionLabel>
+        <SectionLabel n="06">Rooms to search</SectionLabel>
         <p className="mt-2 font-type text-sm text-smoke">{c.clueCount} pieces of evidence are hidden in this house.</p>
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {c.rooms.map((r) => (

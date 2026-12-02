@@ -2,7 +2,8 @@ import { GoogleGenAI } from '@google/genai';
 import { env } from '../../config/env.js';
 
 let client;
-const ai = () => (client ??= new GoogleGenAI({ apiKey: env.AI_API_KEY }));
+// hard timeout so a slow model can never block a player forever
+const ai = () => (client ??= new GoogleGenAI({ apiKey: env.AI_API_KEY, httpOptions: { timeout: env.AI_TIMEOUT_MS } }));
 
 /** chat-style JSON generation: messages = [{ role: 'user'|'model', text }] */
 export async function generateJson({ system, messages, temperature = 1 }) {

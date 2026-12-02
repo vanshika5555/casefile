@@ -36,6 +36,13 @@ The core design problem is keeping an LLM consistent across a whole investigatio
 4. **Seal**: the full case is stored with `select: false`. The API only ever returns a projection without motives, secrets, lies, clue targets or the truth file, so even the player's own network tab can't spoil it.
 5. Without an `AI_API_KEY`, a hand-written demo case is served so the game is playable in development.
 
+## Interrogation
+
+- Each suspect is played by the model with **only their own slice** of the truth: their personality, alibi, motive, secret, what they know and the lies they tell. Other suspects' secrets and the full truth file are never in their prompt.
+- The killer knows they are guilty, never confesses outright, and may slip under heavy pressure. Innocent suspects lie about their *secret*, never about the murder, and crack when it's named precisely or their composure collapses.
+- Every reply is structured JSON: `reply`, `stressDelta` (clamped to −10…+30), the indices of `knows` facts revealed and `lies` broken. The server validates the indices, updates composure, and writes earned facts into the detective's **notebook**. The model can't invent notebook entries, because notes are built server-side from the case file.
+- Limits: 12 questions per suspect, one question in flight per suspect, and a 90 s hard timeout on every AI call.
+
 ## Auth design
 
 - **Access token**: short-lived JWT (15 min), kept in memory on the client and never in localStorage, sent as `Authorization: Bearer`.
@@ -72,7 +79,7 @@ casefile/
 - [x] **Phase 0**: repo, client/server skeleton, health check, live socket, landing page
 - [x] **Phase 1**: auth (JWT + rotating refresh cookies, reuse detection), detective profiles
 - [x] **Phase 2**: AI case generator (Gemini) with validation, self-repair and a sealed truth file; case files with painted portraits
-- [ ] **Phase 3**: interrogation room (suspect chat)
+- [x] **Phase 3**: interrogation room: in-character suspects, composure meter, auto-notebook
 - [ ] **Phase 4**: evidence board, notes, accusation and scoring
 - [ ] **Phase 5**: AI portraits and voices
 - [ ] **Phase 6**: multiplayer rooms (Socket.io + Redis), voting
