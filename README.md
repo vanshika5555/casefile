@@ -43,6 +43,14 @@ The core design problem is keeping an LLM consistent across a whole investigatio
 - Every reply is structured JSON: `reply`, `stressDelta` (clamped to −10…+30), the indices of `knows` facts revealed and `lies` broken. The server validates the indices, updates composure, and writes earned facts into the detective's **notebook**. The model can't invent notebook entries, because notes are built server-side from the case file.
 - Limits: 12 questions per suspect, one question in flight per suspect, and a 90 s hard timeout on every AI call.
 
+## Investigation, accusation and scoring
+
+- **Search**: each room reveals its clues once searched. Clue cards never carry `pointsTo` or `redHerring` until the case is closed.
+- **Evidence board**: pin exhibits. Pins are saved with atomic `$set` updates, so rapid clicks never conflict.
+- **Accuse**: one suspect plus 1–3 found exhibits. The update is conditional on `status: 'open'`, so a case can only ever be accused once, even with racing requests.
+- **Score** (pure function, unit-tested): 1000 for the right killer, +150 per genuine clue cited, −100 per red herring, small penalties past 15 questions or 4 rooms. Wrong killer scores 0. Stats track solves, streaks and total score.
+- **Reveal**: only a closed case returns the truth file, every suspect's secret and motive, and each clue's real meaning.
+
 ## Auth design
 
 - **Access token**: short-lived JWT (15 min), kept in memory on the client and never in localStorage, sent as `Authorization: Bearer`.
@@ -80,7 +88,7 @@ casefile/
 - [x] **Phase 1**: auth (JWT + rotating refresh cookies, reuse detection), detective profiles
 - [x] **Phase 2**: AI case generator (Gemini) with validation, self-repair and a sealed truth file; case files with painted portraits
 - [x] **Phase 3**: interrogation room: in-character suspects, composure meter, auto-notebook
-- [ ] **Phase 4**: evidence board, notes, accusation and scoring
+- [x] **Phase 4**: room search, evidence board, accusation, reveal and scoring
 - [ ] **Phase 5**: AI portraits and voices
 - [ ] **Phase 6**: multiplayer rooms (Socket.io + Redis), voting
 - [ ] **Phase 7**: leaderboards, ranks, daily case

@@ -6,6 +6,7 @@ import Profile from './pages/Profile.jsx';
 import Cases from './pages/Cases.jsx';
 import CaseFile from './pages/CaseFile.jsx';
 import Interrogation from './pages/Interrogation.jsx';
+import Reveal from './pages/Reveal.jsx';
 import NotFound from './pages/NotFound.jsx';
 import RequireAuth from './components/auth/RequireAuth.jsx';
 
@@ -45,6 +46,14 @@ export default function App() {
           element={
             <RequireAuth>
               <Interrogation />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/case/:id/reveal"
+          element={
+            <RequireAuth>
+              <Reveal />
             </RequireAuth>
           }
         />

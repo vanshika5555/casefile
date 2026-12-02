@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
 import { api } from '../lib/api.js';
 import { roomUrl, ROOM_NAMES } from '../lib/assets.js';
 import AppHeader from '../components/AppHeader.jsx';
@@ -7,6 +7,10 @@ import Portrait from '../components/case/Portrait.jsx';
 import { Loading } from '../components/auth/RequireAuth.jsx';
 import Composure from '../components/case/Composure.jsx';
 import Notebook from '../components/case/Notebook.jsx';
+import ClueCard from '../components/case/ClueCard.jsx';
+import SearchModal from '../components/case/SearchModal.jsx';
+import AccuseModal from '../components/case/AccuseModal.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 
 function SectionLabel({ n, children }) {
   return (
@@ -16,7 +20,7 @@ function SectionLabel({ n, children }) {
   );
 }
 
-function SuspectCard({ s, caseId }) {
+function SuspectCard({ s, caseId, closed }) {
   const q = s.interrogation;
   return (
     <article className="group flex flex-col rounded-sm border border-ash bg-soot shadow-2xl transition hover:border-blood-bright/50">
@@ -38,7 +42,7 @@ function SuspectCard({ s, caseId }) {
             to={`/case/${caseId}/suspect/${s.id}`}
             className="block w-full rounded-sm border border-blood-bright/70 py-2.5 text-center font-type text-xs uppercase tracking-[0.25em] text-paper transition hover:bg-blood"
           >
-            {q?.asked > 0 ? `Continue · ${q.questionsLeft} left` : 'Interrogate'}
+            {closed ? (q?.asked > 0 ? 'Read transcript' : 'Not questioned') : q?.asked > 0 ? `Continue · ${q.questionsLeft} left` : 'Interrogate'}
           </Link>
         </div>
       </div>
@@ -50,6 +54,55 @@ export default function CaseFile() {
   const { id } = useParams();
   const [c, setC] = useState(null);
   const [error, setError] = useState('');
+  const [search, setSearch] = useState(null); // { roomId, clues, firstTime }
+  const [searchError, setSearchError] = useState('');
+  const [accusing, setAccusing] = useState(false);
+  const [accuseBusy, setAccuseBusy] = useState(false);
+  const [accuseError, setAccuseError] = useState('');
+  const navigate = useNavigate();
+  const { refreshUser } = useAuth();
+
+  const searchRoom = useCallback(
+    async (roomId) => {
+      setSearchError('');
+      try {
+        const d = await api(`/cases/${id}/rooms/${roomId}/search`, { method: 'POST' });
+        setSearch(d);
+        setC((prev) => ({
+          ...prev,
+          rooms: prev.rooms.map((r) => (r.id === roomId ? { ...r, searched: true } : r)),
+          clues: [...prev.clues.filter((x) => x.roomId !== roomId), ...d.clues],
+        }));
+      } catch (err) {
+        setSearchError(err.message);
+      }
+    },
+    [id]
+  );
+
+  const togglePin = useCallback(
+    (clueId) => {
+      setC((prev) => {
+        const pinned = prev.pinned.includes(clueId) ? prev.pinned.filter((x) => x !== clueId) : [...prev.pinned, clueId];
+        api(`/cases/${id}/board`, { method: 'PUT', body: { pinned } }).catch(() => {});
+        return { ...prev, pinned };
+      });
+    },
+    [id]
+  );
+
+  const accuse = async (body) => {
+    setAccuseBusy(true);
+    setAccuseError('');
+    try {
+      await api(`/cases/${id}/accuse`, { method: 'POST', body });
+      refreshUser();
+      navigate(`/case/${id}/reveal`);
+    } catch (err) {
+      setAccuseError(err.message);
+      setAccuseBusy(false);
+    }
+  };
 
   useEffect(() => {
     setC(null);
@@ -69,6 +122,8 @@ export default function CaseFile() {
   if (!c) return <Loading label="Opening the file…" />;
 
   const v = c.victim;
+  const closed = c.status !== 'open';
+  const evidence = [...c.clues].sort((a, b) => c.pinned.includes(b.id) - c.pinned.includes(a.id));
 
   return (
     <main className="relative min-h-dvh overflow-hidden pb-24">
@@ -92,6 +147,18 @@ export default function CaseFile() {
           {c.setting.name} · {c.setting.era} · {c.setting.occasion} · {c.setting.weather}
         </p>
       </section>
+
+      {closed && (
+        <section className="relative z-10 mx-auto mt-8 max-w-6xl px-6 sm:px-10">
+          <Link
+            to={`/case/${c.id}/reveal`}
+            className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-blood-bright/60 bg-blood/15 px-5 py-4 transition hover:bg-blood/25"
+          >
+            <span className="font-display text-2xl">{c.status === 'solved' ? 'Case closed. You caught the killer.' : 'Case closed. The killer walked free.'}</span>
+            <span className="font-type text-xs uppercase tracking-[0.25em] text-blood-bright">Read the truth file →</span>
+          </Link>
+        </section>
+      )}
 
       {/* victim + briefing */}
       <section className="relative z-10 mx-auto mt-14 grid max-w-6xl gap-10 px-6 sm:px-10 lg:grid-cols-[300px_1fr]">
@@ -150,16 +217,28 @@ export default function CaseFile() {
         <p className="mt-2 font-type text-sm text-smoke">One of them did it. All of them are lying about something.</p>
         <div className={`mt-6 grid gap-5 sm:grid-cols-2 ${c.suspects.length === 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
           {c.suspects.map((s) => (
-            <SuspectCard key={s.id} s={s} caseId={c.id} />
+            <SuspectCard key={s.id} s={s} caseId={c.id} closed={c.status !== 'open'} />
           ))}
         </div>
       </section>
 
       {/* notebook */}
       <section className="relative z-10 mx-auto mt-16 max-w-6xl px-6 sm:px-10">
-        <SectionLabel n="05">Your notebook</SectionLabel>
-        <div className="mt-4">
-          <Notebook notes={c.notes} suspects={c.suspects} title="Statements and admissions" empty="Empty. Everything a suspect lets slip is written here automatically." />
+        <SectionLabel n="05">Evidence board</SectionLabel>
+        <p className="mt-2 font-type text-sm text-smoke">Pin the exhibits you believe in. Pinned evidence is pre-selected when you accuse.</p>
+        <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_340px]">
+          <div className="cork min-h-[220px] rounded-sm border border-ash p-5">
+            {evidence.length === 0 ? (
+              <p className="py-14 text-center font-type text-sm text-paper-dim">No evidence yet. Search the rooms below.</p>
+            ) : (
+              <div className="grid gap-6 sm:grid-cols-2">
+                {evidence.map((cl) => (
+                  <ClueCard key={cl.id} clue={cl} pinned={c.pinned.includes(cl.id)} onPin={closed ? undefined : togglePin} />
+                ))}
+              </div>
+            )}
+          </div>
+          <Notebook notes={c.notes} suspects={c.suspects} title="Notebook" empty="Empty. Everything a suspect lets slip is written here automatically." />
         </div>
       </section>
 
@@ -167,30 +246,59 @@ export default function CaseFile() {
       <section className="relative z-10 mx-auto mt-16 max-w-6xl px-6 sm:px-10">
         <SectionLabel n="06">Rooms to search</SectionLabel>
         <p className="mt-2 font-type text-sm text-smoke">{c.clueCount} pieces of evidence are hidden in this house.</p>
+        {searchError && <p className="mt-2 font-type text-sm text-blood-bright">{searchError}</p>}
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {c.rooms.map((r) => (
-            <div key={r.id} className="group relative overflow-hidden rounded-sm border border-ash">
-              <img src={roomUrl(r.id)} alt={ROOM_NAMES[r.id]} loading="lazy" className="aspect-video w-full object-cover brightness-75 transition duration-700 group-hover:scale-105 group-hover:brightness-100" />
+            <button
+              key={r.id}
+              onClick={() => (r.searched || !closed) && searchRoom(r.id)}
+              disabled={closed && !r.searched}
+              className="group relative overflow-hidden rounded-sm border border-ash text-left transition hover:border-blood-bright/60 disabled:cursor-not-allowed"
+            >
+              <img src={roomUrl(r.id)} alt={ROOM_NAMES[r.id]} loading="lazy" className={`aspect-video w-full object-cover transition duration-700 group-hover:scale-105 ${r.searched ? 'brightness-50' : 'brightness-75 group-hover:brightness-100'}`} />
               <div className="absolute inset-x-0 bottom-0 flex items-end justify-between bg-gradient-to-t from-ink to-transparent p-4">
                 <div>
                   <div className="font-display text-xl">{ROOM_NAMES[r.id]}</div>
-                  <div className="font-type text-[10px] uppercase tracking-[0.25em] text-smoke">Search · Phase 4</div>
+                  <div className="font-type text-[10px] uppercase tracking-[0.25em] text-smoke">
+                    {r.searched ? `Searched · ${r.clueCount} found` : closed ? 'Never searched' : 'Search the room'}
+                  </div>
                 </div>
-                <span className="font-type text-xs text-blood-bright">{r.clueCount} ?</span>
+                {!r.searched && !closed && <span className="rounded-sm border border-blood-bright px-2 py-1 font-type text-[10px] uppercase tracking-widest text-blood-bright">Search</span>}
               </div>
-            </div>
+            </button>
           ))}
         </div>
       </section>
 
       {/* truth file */}
-      <section className="relative z-10 mx-auto mt-16 max-w-6xl px-6 sm:px-10">
+      {!closed && <section className="relative z-10 mx-auto mt-16 max-w-6xl px-6 sm:px-10">
         <div className="relative overflow-hidden rounded-sm border border-blood-bright/50 bg-[repeating-linear-gradient(135deg,#0e0d0c_0_14px,#120b0b_14px_28px)] p-8 text-center">
           <div className="stamp mx-auto w-fit">Truth file · sealed</div>
           <p className="mt-5 font-display text-2xl text-paper-dim">Who did it, how, and why is written here.</p>
           <p className="mt-1 font-type text-sm text-smoke">It never leaves the server. Not even your browser has seen it. Earn it.</p>
         </div>
-      </section>
+      </section>}
+
+      {!closed && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ash bg-ink/90 backdrop-blur">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-3 sm:px-10">
+            <span className="hidden font-type text-xs uppercase tracking-[0.25em] text-smoke sm:inline">
+              {c.clues.length} of {c.clueCount} exhibits found · {c.notes?.length || 0} notes
+            </span>
+            <button
+              onClick={() => setAccusing(true)}
+              disabled={!c.clues.length}
+              title={c.clues.length ? '' : 'Find at least one clue first'}
+              className="ml-auto rounded-sm border border-blood-bright bg-blood px-6 py-3 font-type text-xs uppercase tracking-[0.3em] text-paper shadow-[0_0_30px_rgba(196,20,31,0.35)] hover:bg-blood-bright disabled:opacity-40"
+            >
+              Name the killer
+            </button>
+          </div>
+        </div>
+      )}
+
+      {search && <SearchModal key={search.roomId} roomId={search.roomId} clues={search.clues} firstTime={search.firstTime} onClose={() => setSearch(null)} />}
+      {accusing && <AccuseModal c={c} busy={accuseBusy} error={accuseError} onCancel={() => setAccusing(false)} onAccuse={accuse} />}
     </main>
   );
 }

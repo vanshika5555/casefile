@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
-import { Case, toPublicCase } from '../models/Case.js';
+import { Case, toPublicCase, buildReveal } from '../models/Case.js';
+import { scoreAccusation } from '../services/scoring.js';
 import { User } from '../models/User.js';
 import { requireAuth, requireDb } from '../middleware/auth.js';
 import { generateCase } from '../services/caseGenerator.js';
@@ -108,3 +109,73 @@ router.post('/:id/suspects/:sid/ask', validate(askSchema), async (req, res) => {
 });
 
 export default router;
+
+// ── Phase 4: search · board · accuse ─────────────────────────
+
+router.post('/:id/rooms/:roomId/search', async (req, res) => {
+  const doc = await loadCase(req);
+  if (doc.status !== 'open') throw new HttpError(409, 'This case is closed.');
+  const roomId = String(req.params.roomId);
+  const rooms = new Set([doc.file.victim.foundIn, ...doc.file.clues.map((c) => c.roomId)]);
+  if (!rooms.has(roomId)) throw notFound('No such room in this house');
+
+  const firstTime = !doc.searchedRooms.includes(roomId);
+  if (firstTime) await Case.updateOne({ _id: doc._id }, { $addToSet: { searchedRooms: roomId } });
+  const found = doc.file.clues.filter((c) => c.roomId === roomId).map(({ id, title, roomId: r, description }) => ({ id, title, roomId: r, description }));
+  res.json({ ok: true, roomId, firstTime, clues: found });
+});
+
+const boardSchema = z.object({ pinned: z.array(z.string().max(10)).max(12) });
+router.put('/:id/board', validate(boardSchema), async (req, res) => {
+  const doc = await loadCase(req);
+  const visible = new Set(doc.file.clues.filter((c) => doc.searchedRooms.includes(c.roomId)).map((c) => c.id));
+  const pinned = [...new Set(req.body.pinned)].filter((id) => visible.has(id));
+  // atomic set — rapid pin/unpin clicks can't conflict
+  await Case.updateOne({ _id: doc._id }, { $set: { pinned } });
+  res.json({ ok: true, pinned });
+});
+
+const accuseSchema = z.object({
+  suspectId: z.string().min(1).max(10),
+  evidence: z.array(z.string().max(10)).min(1, 'Back your accusation with at least one clue').max(3, 'Pick your 3 strongest clues'),
+});
+
+router.post('/:id/accuse', validate(accuseSchema), async (req, res) => {
+  const doc = await loadCase(req);
+  if (doc.status !== 'open') throw new HttpError(409, 'You have already made your accusation.');
+  const { suspectId, evidence } = req.body;
+  if (!doc.file.suspects.some((s) => s.id === suspectId)) throw notFound('No such suspect');
+  const visible = new Set(doc.file.clues.filter((c) => doc.searchedRooms.includes(c.roomId)).map((c) => c.id));
+  const cited = [...new Set(evidence)].filter((id) => visible.has(id));
+  if (!cited.length) throw new HttpError(400, 'You can only cite evidence you have found.');
+
+  const its = await Interrogation.find({ case: doc._id }).select('messages.role').lean();
+  const questionsAsked = its.reduce((n, it) => n + it.messages.filter((m) => m.role === 'detective').length, 0);
+  const result = scoreAccusation(doc.file, { suspectId, evidence: cited }, { questionsAsked, roomsSearched: doc.searchedRooms.length });
+
+  // atomic: only the first accusation wins, even if two requests race
+  const status = result.correct ? 'solved' : 'failed';
+  const accusation = { suspectId, evidence: cited, ...result, at: new Date() };
+  const { modifiedCount } = await Case.updateOne({ _id: doc._id, status: 'open' }, { $set: { status, accusation } });
+  if (!modifiedCount) throw new HttpError(409, 'You have already made your accusation.');
+  doc.status = status;
+  doc.accusation = accusation;
+  const updated = doc;
+
+  const user = await User.findById(req.auth.userId);
+  if (user) {
+    const st = user.stats;
+    if (result.correct) {
+      st.casesSolved += 1;
+      st.currentStreak = (st.currentStreak || 0) + 1;
+      st.bestStreak = Math.max(st.bestStreak || 0, st.currentStreak);
+      st.totalScore = (st.totalScore || 0) + result.score;
+    } else {
+      st.wrongAccusations += 1;
+      st.currentStreak = 0;
+    }
+    await user.save();
+  }
+
+  res.json({ ok: true, case: toPublicCase(updated), reveal: buildReveal(updated, updated.file) });
+});

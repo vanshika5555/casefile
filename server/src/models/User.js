@@ -32,6 +32,8 @@ const userSchema = new mongoose.Schema(
       casesSolved: { type: Number, default: 0 },
       wrongAccusations: { type: Number, default: 0 },
       bestStreak: { type: Number, default: 0 },
+      currentStreak: { type: Number, default: 0 },
+      totalScore: { type: Number, default: 0 },
     },
     lastLoginAt: Date,
   },

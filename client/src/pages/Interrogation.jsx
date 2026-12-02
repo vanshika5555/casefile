@@ -232,7 +232,7 @@ export default function Interrogation() {
             {askError && <p className="mb-2 font-type text-xs text-blood-bright">{askError}</p>}
             {out ? (
               <p className="py-2 text-center font-type text-sm text-smoke">
-                {c.status !== 'open' ? 'This case is closed.' : `${first} has stopped talking. Question someone else.`}
+                {c.status !== 'open' ? <Link to={`/case/${id}/reveal`} className="text-blood-bright hover:underline">This case is closed. Read the truth file →</Link> : `${first} has stopped talking. Question someone else.`}
               </p>
             ) : (
               <form

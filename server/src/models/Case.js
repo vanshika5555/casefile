@@ -10,17 +10,30 @@ const caseSchema = new mongoose.Schema(
     title: { type: String, required: true },
     // the whole case, truth file included. Never selected by default, never sent raw.
     file: { type: mongoose.Schema.Types.Mixed, required: true, select: false },
+    searchedRooms: { type: [String], default: [] },
+    pinned: { type: [String], default: [] },
+    accusation: {
+      suspectId: String,
+      evidence: [String],
+      correct: Boolean,
+      score: Number,
+      breakdown: mongoose.Schema.Types.Mixed,
+      at: Date,
+    },
   },
   { timestamps: true }
 );
 
 caseSchema.index({ owner: 1, createdAt: -1 });
 
+const publicClue = ({ id, title, roomId, description }) => ({ id, title, roomId, description });
+
 /** what the detective is allowed to see */
 export function toPublicCase(doc, file) {
   const f = file || doc.file;
   const rooms = [...new Set([f.victim.foundIn, ...f.clues.map((c) => c.roomId)])];
-  return {
+  const searched = doc.searchedRooms || [];
+  const pub = {
     id: String(doc._id),
     number: doc.number,
     status: doc.status,
@@ -34,8 +47,29 @@ export function toPublicCase(doc, file) {
     suspects: f.suspects.map(({ id, name, age, gender, occupation, relation, portraitId, personality, alibi, opening }) => ({
       id, name, age, gender, occupation, relation, portraitId, personality, alibi, opening,
     })),
-    rooms: rooms.map((id) => ({ id, clueCount: f.clues.filter((c) => c.roomId === id).length })),
+    rooms: rooms.map((id) => ({ id, clueCount: f.clues.filter((c) => c.roomId === id).length, searched: searched.includes(id) })),
     clueCount: f.clues.length,
+    clues: f.clues.filter((c) => searched.includes(c.roomId)).map(publicClue),
+    pinned: doc.pinned || [],
+  };
+  // once the case is closed, the truth is earned
+  if (doc.status !== 'open' && doc.accusation?.suspectId) pub.reveal = buildReveal(doc, f);
+  return pub;
+}
+
+export function buildReveal(doc, f) {
+  return {
+    accusation: {
+      suspectId: doc.accusation.suspectId,
+      evidence: doc.accusation.evidence,
+      correct: doc.accusation.correct,
+      score: doc.accusation.score,
+      breakdown: doc.accusation.breakdown,
+      at: doc.accusation.at,
+    },
+    truth: f.truth,
+    suspects: f.suspects.map(({ id, motive, secret, lies }) => ({ id, motive, secret, lies })),
+    clues: f.clues.map(({ id, title, roomId, description, pointsTo, redHerring }) => ({ id, title, roomId, description, pointsTo, redHerring })),
   };
 }
 

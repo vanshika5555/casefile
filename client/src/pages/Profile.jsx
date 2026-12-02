@@ -112,7 +112,8 @@ export default function Profile() {
 
   const { current, next, pct, toGo } = rankProgress(user.stats?.casesSolved);
   const s = user.stats || {};
-  const accuracy = s.casesPlayed ? Math.round((s.casesSolved / s.casesPlayed) * 100) : 0;
+  const decided = (s.casesSolved || 0) + (s.wrongAccusations || 0);
+  const accuracy = decided ? Math.round((s.casesSolved / decided) * 100) : 0;
 
   const signOut = async (everywhere) => {
     // leave the guarded page first, otherwise the guard bounces us to /login
@@ -159,11 +160,13 @@ export default function Profile() {
             </div>
           )}
 
-          <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3">
             <Stat label="Cases opened" value={s.casesPlayed ?? 0} />
             <Stat label="Killers caught" value={s.casesSolved ?? 0} accent />
             <Stat label="Wrong accusations" value={s.wrongAccusations ?? 0} />
             <Stat label="Accuracy" value={`${accuracy}%`} />
+            <Stat label="Total score" value={s.totalScore ?? 0} accent />
+            <Stat label="Best streak" value={s.bestStreak ?? 0} />
           </div>
 
           <div className="mt-8 rounded-sm border border-ash bg-soot p-5">
