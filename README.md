@@ -51,6 +51,20 @@ The core design problem is keeping an LLM consistent across a whole investigatio
 - **Score** (pure function, unit-tested): 1000 for the right killer, +150 per genuine clue cited, −100 per red herring, small penalties past 15 questions or 4 rooms. Wrong killer scores 0. Stats track solves, streaks and total score.
 - **Reveal**: only a closed case returns the truth file, every suspect's secret and motive, and each clue's real meaning.
 
+## Puzzle locks
+
+About half the evidence in every case is locked behind a mini-game:
+
+| Puzzle | How it works | Verified |
+| --- | --- | --- |
+| Combination lock | 4-digit code hidden in the case itself (the time the body was found, the year, the victim's age) | server |
+| Coded note | Caesar-shifted clue title; turn the cipher wheel until it reads true | server |
+| Fingerprint match | whorl prints drawn server-side from seeds; the target gets different ridge noise and rotation, so it must be matched by eye | server |
+| Torn photograph | 3×3 sliding puzzle of the room photo (scrambled by legal moves, so always solvable) | client |
+| Something in the dark | flashlight hunt for three glints in a pitch-black room | client |
+
+Locks are generated deterministically from the case id (seeded RNG), only seeds and answers are stored (≈250 bytes per lock), and the public view never contains an answer or a seed. Wrong answers are rate-limited (12 per minute per lock). Solving earns +40; giving up forces the lock open for −75.
+
 ## Auth design
 
 - **Access token**: short-lived JWT (15 min), kept in memory on the client and never in localStorage, sent as `Authorization: Bearer`.
@@ -89,6 +103,7 @@ casefile/
 - [x] **Phase 2**: AI case generator (Gemini) with validation, self-repair and a sealed truth file; case files with painted portraits
 - [x] **Phase 3**: interrogation room: in-character suspects, composure meter, auto-notebook
 - [x] **Phase 4**: room search, evidence board, accusation, reveal and scoring
+- [x] **Phase 4.5**: puzzle locks: combination lock, cipher wheel, fingerprint match, sliding photo, flashlight hunt
 - [ ] **Phase 5**: AI portraits and voices
 - [ ] **Phase 6**: multiplayer rooms (Socket.io + Redis), voting
 - [ ] **Phase 7**: leaderboards, ranks, daily case

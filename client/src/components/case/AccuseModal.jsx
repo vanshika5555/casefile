@@ -51,7 +51,7 @@ export default function AccuseModal({ c, onCancel, onAccuse, busy, error }) {
             <h2 className="mt-3 font-display text-4xl sm:text-5xl">Prove it.</h2>
             <p className="mt-2 font-type text-sm text-smoke">Choose up to 3 clues that point to {suspect.name}. Red herrings cost you points.</p>
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              {c.clues.map((cl) => {
+              {c.clues.filter((cl) => !cl.locked).map((cl) => {
                 const on = evidence.includes(cl.id);
                 return (
                   <button

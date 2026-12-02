@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { roomUrl, ROOM_NAMES } from '../../lib/assets.js';
 import ClueCard from './ClueCard.jsx';
+import LockedCard from '../puzzles/LockedCard.jsx';
 
 /** flashlight sweep over the room, then the evidence appears */
-export default function SearchModal({ roomId, clues, firstTime, onClose }) {
+export default function SearchModal({ roomId, clues, firstTime, onClose, onSolve }) {
   const [phase, setPhase] = useState(firstTime ? 'searching' : 'found');
 
   useEffect(() => {
@@ -42,12 +43,12 @@ export default function SearchModal({ roomId, clues, firstTime, onClose }) {
             ) : (
               <>
                 <p className="font-type text-sm text-smoke">
-                  {clues.length} piece{clues.length > 1 ? 's' : ''} of evidence {firstTime ? 'found' : 'from this room'}. They're on your evidence board now.
+                  {clues.length} piece{clues.length > 1 ? 's' : ''} of evidence {firstTime ? 'found' : 'from this room'}. They're on your evidence board now.{clues.some((c) => c.locked) ? ' Some are locked — solve them to read them.' : ''}
                 </p>
                 <div className="mt-5 grid gap-5 sm:grid-cols-2">
                   {clues.map((c, i) => (
                     <div key={c.id} className="animate-[fadein_0.6s_ease_both]" style={{ animationDelay: `${i * 0.25}s` }}>
-                      <ClueCard clue={c} />
+                      {c.locked ? <LockedCard clue={c} onSolve={onSolve} /> : <ClueCard clue={c} />}
                     </div>
                   ))}
                 </div>

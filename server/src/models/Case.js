@@ -11,6 +11,10 @@ const caseSchema = new mongoose.Schema(
     // the whole case, truth file included. Never selected by default, never sent raw.
     file: { type: mongoose.Schema.Types.Mixed, required: true, select: false },
     searchedRooms: { type: [String], default: [] },
+    // puzzle locks on clues (answers inside) — never sent raw
+    locks: { type: mongoose.Schema.Types.Mixed, default: null, select: false },
+    // clueId → 'solved' | 'skipped'
+    unlocked: { type: mongoose.Schema.Types.Mixed, default: {} },
     pinned: { type: [String], default: [] },
     accusation: {
       suspectId: String,
@@ -26,7 +30,23 @@ const caseSchema = new mongoose.Schema(
 
 caseSchema.index({ owner: 1, createdAt: -1 });
 
+import { publicLock } from '../services/locks.js';
+
 const publicClue = ({ id, title, roomId, description }) => ({ id, title, roomId, description });
+
+/** a found clue as the player sees it: full if unlocked, a locked stub otherwise */
+export function visibleClue(doc, clue) {
+  const lock = doc.locks?.[clue.id];
+  if (lock && !doc.unlocked?.[clue.id]) return { id: clue.id, roomId: clue.roomId, locked: true, lock: publicLock(lock) };
+  return { ...publicClue(clue), via: doc.unlocked?.[clue.id] || null };
+}
+
+/** clue ids the player can actually cite */
+export function usableClueIds(doc) {
+  return new Set(
+    doc.file.clues.filter((c) => doc.searchedRooms.includes(c.roomId) && (!doc.locks?.[c.id] || doc.unlocked?.[c.id])).map((c) => c.id)
+  );
+}
 
 /** what the detective is allowed to see */
 export function toPublicCase(doc, file) {
@@ -49,7 +69,7 @@ export function toPublicCase(doc, file) {
     })),
     rooms: rooms.map((id) => ({ id, clueCount: f.clues.filter((c) => c.roomId === id).length, searched: searched.includes(id) })),
     clueCount: f.clues.length,
-    clues: f.clues.filter((c) => searched.includes(c.roomId)).map(publicClue),
+    clues: f.clues.filter((c) => searched.includes(c.roomId)).map((c) => visibleClue(doc, c)),
     pinned: doc.pinned || [],
   };
   // once the case is closed, the truth is earned
@@ -69,7 +89,11 @@ export function buildReveal(doc, f) {
     },
     truth: f.truth,
     suspects: f.suspects.map(({ id, motive, secret, lies }) => ({ id, motive, secret, lies })),
-    clues: f.clues.map(({ id, title, roomId, description, pointsTo, redHerring }) => ({ id, title, roomId, description, pointsTo, redHerring })),
+    clues: f.clues.map(({ id, title, roomId, description, pointsTo, redHerring }) => ({
+      id, title, roomId, description, pointsTo, redHerring,
+      puzzle: doc.locks?.[id]?.type || null,
+      via: doc.unlocked?.[id] || null,
+    })),
   };
 }
 

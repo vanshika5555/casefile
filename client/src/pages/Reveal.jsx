@@ -58,7 +58,7 @@ export default function Reveal() {
   const killer = byId(truth.killerId);
   const accused = byId(accusation.suspectId);
   const secrets = Object.fromEntries(c.reveal.suspects.map((s) => [s.id, s]));
-  const found = new Set(c.clues.map((x) => x.id));
+  const found = new Set(c.clues.filter((x) => !x.locked).map((x) => x.id));
 
   return (
     <main className="relative min-h-dvh overflow-hidden pb-24">
@@ -192,6 +192,8 @@ export default function Reveal() {
                     )}
                     {accusation.evidence.includes(cl.id) && <span className="rounded-sm border border-ink px-2 py-0.5 text-ink">You cited this</span>}
                     {!found.has(cl.id) && <span className="rounded-sm border border-ink/50 px-2 py-0.5 text-ink/70">Missed</span>}
+                    {cl.via === 'solved' && <span className="rounded-sm bg-[#3a2e18] px-2 py-0.5 text-brass">Puzzle cracked</span>}
+                    {cl.via === 'skipped' && <span className="rounded-sm border border-ink/50 px-2 py-0.5 text-ink/70">Puzzle skipped</span>}
                   </div>
                 }
               />

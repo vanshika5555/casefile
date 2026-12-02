@@ -4,9 +4,10 @@
  *  - each cited clue that genuinely points to the killer: +150
  *  - each cited red herring: −100
  *  - efficiency: −15 per question beyond 15, −40 per room searched beyond 4
+ *  - puzzles: +40 per puzzle solved, −75 per puzzle skipped
  *  - wrong killer: 0
  */
-export function scoreAccusation(file, { suspectId, evidence }, { questionsAsked, roomsSearched }) {
+export function scoreAccusation(file, { suspectId, evidence }, { questionsAsked, roomsSearched, puzzlesSolved = 0, puzzlesSkipped = 0 }) {
   const killer = file.truth.killerId;
   const correct = suspectId === killer;
   const cited = evidence.map((id) => file.clues.find((c) => c.id === id)).filter(Boolean);
@@ -23,6 +24,8 @@ export function scoreAccusation(file, { suspectId, evidence }, { questionsAsked,
     herrings && { label: `${herrings} red herring${herrings > 1 ? 's' : ''} cited`, points: -100 * herrings },
     questionsAsked > 15 && { label: `${questionsAsked - 15} extra questions`, points: -15 * (questionsAsked - 15) },
     roomsSearched > 4 && { label: `${roomsSearched - 4} extra rooms searched`, points: -40 * (roomsSearched - 4) },
+    puzzlesSolved > 0 && { label: `${puzzlesSolved} puzzle${puzzlesSolved > 1 ? 's' : ''} cracked`, points: 40 * puzzlesSolved },
+    puzzlesSkipped > 0 && { label: `${puzzlesSkipped} puzzle${puzzlesSkipped > 1 ? 's' : ''} given up`, points: -75 * puzzlesSkipped },
   ].filter(Boolean);
 
   const score = Math.max(100, breakdown.reduce((n, b) => n + b.points, 0));

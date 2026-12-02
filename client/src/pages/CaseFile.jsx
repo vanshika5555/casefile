@@ -10,6 +10,8 @@ import Notebook from '../components/case/Notebook.jsx';
 import ClueCard from '../components/case/ClueCard.jsx';
 import SearchModal from '../components/case/SearchModal.jsx';
 import AccuseModal from '../components/case/AccuseModal.jsx';
+import LockedCard from '../components/puzzles/LockedCard.jsx';
+import PuzzleModal from '../components/puzzles/PuzzleModal.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
 function SectionLabel({ n, children }) {
@@ -57,6 +59,7 @@ export default function CaseFile() {
   const [search, setSearch] = useState(null); // { roomId, clues, firstTime }
   const [searchError, setSearchError] = useState('');
   const [accusing, setAccusing] = useState(false);
+  const [puzzle, setPuzzle] = useState(null); // locked clue being solved
   const [accuseBusy, setAccuseBusy] = useState(false);
   const [accuseError, setAccuseError] = useState('');
   const navigate = useNavigate();
@@ -79,6 +82,11 @@ export default function CaseFile() {
     },
     [id]
   );
+
+  const onUnlocked = useCallback((clue) => {
+    setC((prev) => ({ ...prev, clues: prev.clues.map((x) => (x.id === clue.id ? clue : x)) }));
+    setSearch((prev) => (prev ? { ...prev, clues: prev.clues.map((x) => (x.id === clue.id ? clue : x)) } : prev));
+  }, []);
 
   const togglePin = useCallback(
     (clueId) => {
@@ -123,7 +131,9 @@ export default function CaseFile() {
 
   const v = c.victim;
   const closed = c.status !== 'open';
-  const evidence = [...c.clues].sort((a, b) => c.pinned.includes(b.id) - c.pinned.includes(a.id));
+  const unlockedClues = c.clues.filter((x) => !x.locked);
+  const lockedClues = c.clues.filter((x) => x.locked);
+  const evidence = [...unlockedClues].sort((a, b) => c.pinned.includes(b.id) - c.pinned.includes(a.id));
 
   return (
     <main className="relative min-h-dvh overflow-hidden pb-24">
@@ -228,12 +238,15 @@ export default function CaseFile() {
         <p className="mt-2 font-type text-sm text-smoke">Pin the exhibits you believe in. Pinned evidence is pre-selected when you accuse.</p>
         <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_340px]">
           <div className="cork min-h-[220px] rounded-sm border border-ash p-5">
-            {evidence.length === 0 ? (
+            {c.clues.length === 0 ? (
               <p className="py-14 text-center font-type text-sm text-paper-dim">No evidence yet. Search the rooms below.</p>
             ) : (
               <div className="grid gap-6 sm:grid-cols-2">
                 {evidence.map((cl) => (
                   <ClueCard key={cl.id} clue={cl} pinned={c.pinned.includes(cl.id)} onPin={closed ? undefined : togglePin} />
+                ))}
+                {lockedClues.map((cl) => (
+                  <LockedCard key={cl.id} clue={cl} onSolve={closed ? undefined : setPuzzle} />
                 ))}
               </div>
             )}
@@ -283,12 +296,12 @@ export default function CaseFile() {
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ash bg-ink/90 backdrop-blur">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-3 sm:px-10">
             <span className="hidden font-type text-xs uppercase tracking-[0.25em] text-smoke sm:inline">
-              {c.clues.length} of {c.clueCount} exhibits found · {c.notes?.length || 0} notes
+              {unlockedClues.length} of {c.clueCount} exhibits{lockedClues.length ? ` · ${lockedClues.length} locked` : ''} · {c.notes?.length || 0} notes
             </span>
             <button
               onClick={() => setAccusing(true)}
-              disabled={!c.clues.length}
-              title={c.clues.length ? '' : 'Find at least one clue first'}
+              disabled={!unlockedClues.length}
+              title={unlockedClues.length ? '' : 'Find (or unlock) at least one clue first'}
               className="ml-auto rounded-sm border border-blood-bright bg-blood px-6 py-3 font-type text-xs uppercase tracking-[0.3em] text-paper shadow-[0_0_30px_rgba(196,20,31,0.35)] hover:bg-blood-bright disabled:opacity-40"
             >
               Name the killer
@@ -297,7 +310,10 @@ export default function CaseFile() {
         </div>
       )}
 
-      {search && <SearchModal key={search.roomId} roomId={search.roomId} clues={search.clues} firstTime={search.firstTime} onClose={() => setSearch(null)} />}
+      {search && !puzzle && (
+        <SearchModal key={search.roomId} roomId={search.roomId} clues={search.clues} firstTime={search.firstTime} onClose={() => setSearch(null)} onSolve={setPuzzle} />
+      )}
+      {puzzle && <PuzzleModal caseId={c.id} clue={puzzle} onUnlocked={onUnlocked} onClose={() => setPuzzle(null)} />}
       {accusing && <AccuseModal c={c} busy={accuseBusy} error={accuseError} onCancel={() => setAccusing(false)} onAccuse={accuse} />}
     </main>
   );
