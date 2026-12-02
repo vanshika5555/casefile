@@ -1,4 +1,7 @@
 import { useRef, useState } from 'react';
+import { Link } from 'react-router';
+import { useAuth } from '../context/AuthContext.jsx';
+import Avatar from '../components/auth/Avatar.jsx';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
@@ -24,7 +27,8 @@ const fullR = () => Math.hypot(window.innerWidth, window.innerHeight);
 
 export default function Landing() {
   const root = useRef(null);
-  const [entered, setEntered] = useState(false);
+  const [entered, setEntered] = useState(() => sessionStorage.getItem('cf_entered') === '1');
+  const { user, status } = useAuth();
   useLenis();
 
   useGSAP(
@@ -129,7 +133,21 @@ export default function Landing() {
         <span className="font-sc text-xl tracking-[0.25em]">
           CASE<span className="text-blood-bright">FILE</span>
         </span>
-        <span className="font-type text-xs uppercase tracking-widest text-smoke">Build 0.4 · Phase 0</span>
+        <nav className="pointer-events-auto flex items-center gap-4">
+          {status === 'authed' ? (
+            <Link to="/profile" className="group flex items-center gap-3">
+              <span className="hidden font-type text-xs uppercase tracking-[0.2em] text-paper-dim group-hover:text-paper sm:inline">{user.displayName}</span>
+              <Avatar avatar={user.avatar} className="h-10 w-[34px] rounded-sm border border-ash group-hover:border-blood-bright" />
+            </Link>
+          ) : status === 'guest' ? (
+            <>
+              <Link to="/login" className="font-type text-xs uppercase tracking-[0.2em] text-paper-dim hover:text-paper">Log in</Link>
+              <Link to="/signup" className="rounded-sm border border-blood-bright px-3 py-1.5 font-type text-xs uppercase tracking-[0.2em] text-paper hover:bg-blood">
+                Sign the guest book
+              </Link>
+            </>
+          ) : null}
+        </nav>
       </header>
       <div className="progress fixed inset-x-0 top-0 z-50 h-[3px] origin-left scale-x-0 bg-blood-bright" />
 
@@ -158,7 +176,14 @@ export default function Landing() {
       <SoundToggle />
       <Haunt active={entered} />
       <ScareFace />
-      {!entered && <EntryGate onEnter={() => setEntered(true)} />}
+      {!entered && (
+        <EntryGate
+          onEnter={() => {
+            sessionStorage.setItem('cf_entered', '1');
+            setEntered(true);
+          }}
+        />
+      )}
 
       <footer className="relative z-10 mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 border-t border-ash px-6 py-6 sm:px-10">
         <SystemStatus />

@@ -1,6 +1,8 @@
+import { useId } from 'react';
+
 /** Generic suspect silhouette — no real likeness, just a shape, a tint and (sometimes) eyes. */
 export default function Silhouette({ variant = 'plain', tint = '#1c1a18', eyes = false, eyesClass = '', className = '' }) {
-  const id = `sil-${variant}-${eyes ? 'e' : 'n'}`;
+  const id = `sil${useId().replace(/:/g, '')}`;
   return (
     <svg viewBox="0 0 100 120" className={className} aria-hidden="true">
       <defs>

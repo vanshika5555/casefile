@@ -1,3 +1,6 @@
+import { Link } from 'react-router';
+import { useAuth } from '../../context/AuthContext.jsx';
+
 const EYES = [
   { left: '10%', top: '20%', size: 12, b: 7, bd: 0.5 },
   { left: '82%', top: '16%', size: 9, b: 10, bd: 3 },
@@ -7,6 +10,7 @@ const EYES = [
 ];
 
 export default function FinalScene() {
+  const { user, isAuthed } = useAuth();
   return (
     <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-ink">
       <div className="glow-pulse absolute left-1/2 top-1/2 h-[80vmin] w-[80vmin] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(125,10,16,0.35),transparent_65%)]" />
@@ -24,14 +28,30 @@ export default function FinalScene() {
         </h2>
         <p className="mt-6 max-w-md font-type text-paper-dim">Five suspects. One truth file. No two cases ever the same. No one leaves until it's solved.</p>
         <div className="mt-10 flex flex-col items-center gap-3">
-          <button
-            disabled
-            title="Opens in Phase 2"
-            className="rounded-sm border border-blood-bright bg-blood px-8 py-4 font-type uppercase tracking-[0.25em] text-paper shadow-[0_0_40px_rgba(196,20,31,0.35)] transition enabled:hover:bg-blood-bright disabled:cursor-not-allowed disabled:opacity-80"
-          >
-            Open a case
-          </button>
-          <span className="font-type text-xs uppercase tracking-widest text-smoke">First case drops in Phase 2</span>
+          {isAuthed ? (
+            <>
+              <button
+                disabled
+                title="Opens in Phase 2"
+                className="rounded-sm border border-blood-bright bg-blood px-8 py-4 font-type uppercase tracking-[0.25em] text-paper shadow-[0_0_40px_rgba(196,20,31,0.35)] disabled:cursor-not-allowed disabled:opacity-80"
+              >
+                Open a case
+              </button>
+              <span className="font-type text-xs uppercase tracking-widest text-smoke">First case drops in Phase 2 · Your name is on the list, {user.displayName}</span>
+            </>
+          ) : (
+            <>
+              <Link
+                to="/signup"
+                className="rounded-sm border border-blood-bright bg-blood px-8 py-4 font-type uppercase tracking-[0.25em] text-paper shadow-[0_0_40px_rgba(196,20,31,0.35)] transition hover:bg-blood-bright"
+              >
+                Sign the guest book
+              </Link>
+              <Link to="/login" className="font-type text-xs uppercase tracking-widest text-smoke hover:text-paper">
+                Already inside? Return to the house
+              </Link>
+            </>
+          )}
         </div>
       </div>
     </div>

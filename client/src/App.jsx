@@ -1,12 +1,27 @@
 import { Routes, Route } from 'react-router';
 import Landing from './pages/Landing.jsx';
+import Login from './pages/Login.jsx';
+import Signup from './pages/Signup.jsx';
+import Profile from './pages/Profile.jsx';
 import NotFound from './pages/NotFound.jsx';
+import RequireAuth from './components/auth/RequireAuth.jsx';
 
 export default function App() {
   return (
-    <div className="grain relative min-h-dvh overflow-hidden">
+    <div className="grain relative min-h-dvh overflow-x-hidden">
       <Routes>
         <Route path="/" element={<Landing />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
+        <Route
+          path="/profile"
+          element={
+            <RequireAuth>
+              <Profile />
+            </RequireAuth>
+          }
+        />
+        <Route path="/u/:username" element={<Profile />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </div>

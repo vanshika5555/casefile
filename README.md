@@ -28,12 +28,21 @@ The core design problem is keeping an LLM consistent across a whole investigatio
    truth and their lying rules, so a character can't know what they shouldn't.
 4. **Judge**: the accusation is scored on the server against the truth file.
 
+## Auth design
+
+- **Access token**: short-lived JWT (15 min), kept in memory on the client and never in localStorage, sent as `Authorization: Bearer`.
+- **Refresh token**: 30-day JWT in an `httpOnly`, `SameSite` cookie scoped to `/api/auth`, so JavaScript can't read it.
+- **Rotation**: every refresh issues a new token and revokes the old one. Each token is a `Session` row (stored as a SHA-256 hash) in a *family*.
+- **Reuse detection**: if a revoked token is presented again, it was stolen and replayed, so the whole family is revoked and the thief and the victim are both signed out.
+- **Multi-tab race**: a token revoked less than 10 s ago returns `ROTATED`, and the client retries once with the cookie the other tab just received.
+- Passwords are hashed with bcrypt (cost 12). Login compares against a dummy hash for unknown users, so response timing doesn't reveal which accounts exist. Auth routes are rate-limited, and request bodies are validated with zod.
+
 ## Getting started
 
 ```bash
 nvm use                       # Node 22
 npm install                   # installs client + server workspaces
-cp server/.env.example server/.env   # add MONGO_URI
+cp server/.env.example server/.env   # add MONGO_URI + JWT secrets
 npm run dev                   # api :5000 + web :5173
 ```
 
@@ -44,16 +53,16 @@ Open http://localhost:5173. The footer shows live API / DB / socket status.
 ```
 casefile/
 ├─ client/            React app (Vite)
-│  └─ src/{pages,components,lib}
+│  └─ src/{pages,components,context,lib}
 ├─ server/            Express + Socket.io API
-│  └─ src/{config,routes,middleware}
+│  └─ src/{config,models,routes,services,middleware,lib}
 └─ package.json       npm workspaces + dev runner
 ```
 
 ## Roadmap
 
 - [x] **Phase 0**: repo, client/server skeleton, health check, live socket, landing page
-- [ ] **Phase 1**: auth (JWT + refresh cookies), player profiles
+- [x] **Phase 1**: auth (JWT + rotating refresh cookies, reuse detection), detective profiles
 - [ ] **Phase 2**: AI case generator and the truth file
 - [ ] **Phase 3**: interrogation room (suspect chat)
 - [ ] **Phase 4**: evidence board, notes, accusation and scoring

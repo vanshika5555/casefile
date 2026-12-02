@@ -1,11 +1,30 @@
 import 'dotenv/config';
 
+const isProd = process.env.NODE_ENV === 'production';
+
+function secret(name) {
+  const v = process.env[name];
+  if (v) return v;
+  if (isProd) throw new Error(`${name} must be set in production`);
+  console.warn(`[env] ${name} not set — using an insecure dev secret`);
+  return `dev-only-${name}-change-me`;
+}
+
 export const env = {
   NODE_ENV: process.env.NODE_ENV || 'development',
   PORT: Number(process.env.PORT) || 5000,
   CLIENT_URL: process.env.CLIENT_URL || 'http://localhost:5173',
   MONGO_URI: process.env.MONGO_URI || '',
   AI_API_KEY: process.env.AI_API_KEY || '',
+
+  JWT_ACCESS_SECRET: secret('JWT_ACCESS_SECRET'),
+  JWT_REFRESH_SECRET: secret('JWT_REFRESH_SECRET'),
+  ACCESS_TTL: process.env.ACCESS_TTL || '15m',
+  REFRESH_DAYS: Number(process.env.REFRESH_DAYS) || 30,
+
+  // cross-site deploys (client and API on different domains) need SameSite=None + Secure
+  COOKIE_SECURE: process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === 'true' : isProd,
+  COOKIE_SAMESITE: process.env.COOKIE_SAMESITE || (isProd ? 'none' : 'lax'),
 };
 
-export const isProd = env.NODE_ENV === 'production';
+export { isProd };

@@ -1,0 +1,70 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { api, refreshSession, setAccessToken, setOnAuthLost } from '../lib/api.js';
+
+const AuthCtx = createContext(null);
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [status, setStatus] = useState('loading'); // loading | authed | guest
+
+  useEffect(() => {
+    setOnAuthLost(() => {
+      setUser(null);
+      setStatus('guest');
+    });
+    // restore the session from the refresh cookie
+    refreshSession()
+      .then((d) => {
+        setUser(d.user);
+        setStatus('authed');
+      })
+      .catch(() => setStatus('guest'));
+  }, []);
+
+  const signIn = useCallback((d) => {
+    setAccessToken(d.accessToken);
+    setUser(d.user);
+    setStatus('authed');
+    return d.user;
+  }, []);
+
+  const login = useCallback(
+    async (identifier, password) => signIn(await api('/auth/login', { method: 'POST', body: { identifier, password }, auth: false })),
+    [signIn]
+  );
+
+  const register = useCallback(
+    async (form) => signIn(await api('/auth/register', { method: 'POST', body: form, auth: false })),
+    [signIn]
+  );
+
+  const logout = useCallback(async (everywhere = false) => {
+    try {
+      await api(everywhere ? '/auth/logout-all' : '/auth/logout', { method: 'POST', auth: everywhere });
+    } catch {
+      /* signing out locally regardless */
+    }
+    setAccessToken(null);
+    setUser(null);
+    setStatus('guest');
+  }, []);
+
+  const updateProfile = useCallback(async (patch) => {
+    const d = await api('/users/me', { method: 'PATCH', body: patch });
+    setUser(d.user);
+    return d.user;
+  }, []);
+
+  const value = useMemo(
+    () => ({ user, status, isAuthed: status === 'authed', login, register, logout, updateProfile }),
+    [user, status, login, register, logout, updateProfile]
+  );
+
+  return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>;
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthCtx);
+  if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>');
+  return ctx;
+}

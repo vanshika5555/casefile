@@ -1,0 +1,33 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { User, AVATAR_VARIANTS, AVATAR_TINTS } from '../models/User.js';
+import { validate } from '../middleware/validate.js';
+import { requireAuth, requireDb } from '../middleware/auth.js';
+import { notFound } from '../lib/httpError.js';
+
+const router = Router();
+router.use(requireDb);
+
+const updateSchema = z
+  .object({
+    displayName: z.string().trim().min(2, 'At least 2 characters').max(30, 'At most 30 characters').optional(),
+    bio: z.string().trim().max(160, 'At most 160 characters').optional(),
+    avatar: z.object({ variant: z.enum(AVATAR_VARIANTS), tint: z.enum(AVATAR_TINTS) }).optional(),
+  })
+  .strict();
+
+router.patch('/me', requireAuth, validate(updateSchema), async (req, res) => {
+  const user = await User.findById(req.auth.userId);
+  if (!user) throw notFound('Account not found');
+  user.set(req.body);
+  await user.save();
+  res.json({ ok: true, user: user.toJSON() });
+});
+
+router.get('/:username', async (req, res) => {
+  const user = await User.findOne({ username: String(req.params.username).toLowerCase() });
+  if (!user) throw notFound('No detective by that name');
+  res.json({ ok: true, user: user.toPublic() });
+});
+
+export default router;
