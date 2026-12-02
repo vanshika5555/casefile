@@ -1,18 +1,21 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #0d0c0b;
-  --color-soot: #171512;
-  --color-ash: #26231f;
-  --color-smoke: #8a8278;
-  --color-paper: #e8dcc4;
-  --color-paper-dim: #b9ad96;
-  --color-blood: #b3202a;
-  --color-blood-bright: #d8323d;
-  --color-brass: #c9a35b;
+  --color-ink: #050505;
+  --color-soot: #0e0d0c;
+  --color-ash: #1f1c1a;
+  --color-smoke: #7a736b;
+  --color-paper: #ddd3c0;
+  --color-paper-dim: #a99f8d;
+  --color-blood: #7d0a10;
+  --color-blood-bright: #c4141f;
+  --color-brass: #a88a4f;
+  --color-bile: #8f9a78;
 
-  --font-display: "Playfair Display", Georgia, serif;
+  --font-display: "IM Fell English", Georgia, serif;
+  --font-sc: "IM Fell English SC", Georgia, serif;
   --font-type: "Special Elite", "Courier New", monospace;
+  --font-scrawl: "Rock Salt", cursive;
   --font-sans: "Inter", system-ui, sans-serif;
 }
 
@@ -26,16 +29,29 @@ body {
   @apply bg-ink text-paper font-sans antialiased;
 }
 
-/* film grain over everything */
+/* ── film: grain + scratches ─────────────────── */
 .grain::after {
   content: "";
   position: fixed;
   inset: -50%;
   pointer-events: none;
-  z-index: 50;
-  opacity: 0.07;
+  z-index: 60;
+  opacity: 0.09;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-  animation: grain 1.2s steps(6) infinite;
+  animation: grain 1s steps(6) infinite;
+}
+
+.grain::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 30%;
+  width: 1px;
+  z-index: 60;
+  pointer-events: none;
+  background: rgba(221, 211, 192, 0.18);
+  animation: scratch 7s steps(1) infinite;
 }
 
 @keyframes grain {
@@ -47,22 +63,109 @@ body {
   100% { transform: translate(0, 0); }
 }
 
-/* swinging lamp light */
-.lamp {
-  background: radial-gradient(ellipse 55% 45% at 50% 0%, rgba(232, 220, 196, 0.13), transparent 70%);
-  transform-origin: 50% -20%;
-  animation: sway 9s ease-in-out infinite;
+@keyframes scratch {
+  0% { left: 22%; opacity: 0.5; }
+  7% { left: 71%; opacity: 0; }
+  31% { left: 48%; opacity: 0.4; }
+  33% { opacity: 0; }
+  58% { left: 13%; opacity: 0.35; }
+  61% { opacity: 0; }
+  84% { left: 88%; opacity: 0.45; }
+  86% { opacity: 0; }
 }
 
-@keyframes sway {
-  0%, 100% { transform: rotate(-3deg); }
-  50% { transform: rotate(3deg); }
+/* ── light ───────────────────────────────────── */
+.lamp {
+  background: radial-gradient(ellipse 55% 45% at 50% 0%, rgba(221, 211, 192, 0.12), transparent 70%);
+}
+
+.flicker {
+  animation: flicker 6.5s infinite;
+}
+
+@keyframes flicker {
+  0%, 18%, 22%, 25%, 53%, 57%, 100% { opacity: 1; }
+  20%, 24% { opacity: 0.25; }
+  55% { opacity: 0.05; }
+  80% { opacity: 0.85; }
+  81% { opacity: 0.2; }
+  82% { opacity: 0.9; }
+}
+
+.vignette {
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 35%, rgba(0, 0, 0, 0.9) 100%);
+}
+
+/* hero flashlight — darkness with a hole at --mx/--my */
+.darkness {
+  pointer-events: none;
+  background: radial-gradient(
+    circle clamp(120px, 18vmin, 220px) at var(--mx, 50%) var(--my, 40%),
+    transparent 0%,
+    rgba(5, 5, 5, 0.55) 45%,
+    rgba(5, 5, 5, 0.97) 100%
+  );
+}
+
+/* ── type effects ────────────────────────────── */
+.glitch {
+  position: relative;
+  display: inline-block;
+}
+
+.glitch::before,
+.glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.glitch::before {
+  color: #c4141f;
+  transform: translate(-3px, 0);
+  mix-blend-mode: screen;
+  animation: glitch-a 4.2s infinite steps(1);
+}
+
+.glitch::after {
+  color: #5a8a86;
+  transform: translate(3px, 0);
+  mix-blend-mode: screen;
+  animation: glitch-b 4.2s infinite steps(1);
+}
+
+@keyframes glitch-a {
+  0%, 86%, 100% { clip-path: inset(100% 0 0 0); }
+  87% { clip-path: inset(10% 0 62% 0); transform: translate(-6px, -2px); }
+  89% { clip-path: inset(55% 0 20% 0); transform: translate(5px, 1px); }
+  91% { clip-path: inset(30% 0 45% 0); transform: translate(-3px, 0); }
+  93% { clip-path: inset(100% 0 0 0); }
+}
+
+@keyframes glitch-b {
+  0%, 86%, 100% { clip-path: inset(100% 0 0 0); }
+  88% { clip-path: inset(65% 0 5% 0); transform: translate(6px, 2px); }
+  90% { clip-path: inset(5% 0 75% 0); transform: translate(-5px, -1px); }
+  92% { clip-path: inset(40% 0 35% 0); transform: translate(3px, 0); }
+  94% { clip-path: inset(100% 0 0 0); }
+}
+
+.jitter {
+  animation: jitter 5.5s infinite;
+}
+
+@keyframes jitter {
+  0%, 94%, 100% { transform: translate(0, 0) skewX(0); }
+  95% { transform: translate(-2px, 1px) skewX(-4deg); }
+  96% { transform: translate(3px, -1px) skewX(3deg); }
+  97% { transform: translate(-1px, 0) skewX(0); }
 }
 
 .stamp {
   @apply font-type uppercase tracking-[0.3em] text-blood-bright border-2 border-blood-bright px-3 py-1 rounded-sm;
   transform: rotate(-6deg);
-  mix-blend-mode: screen;
 }
 
 .caret::after {
@@ -75,21 +178,75 @@ body {
   50% { opacity: 0; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .grain::after, .lamp, .caret::after { animation: none; }
+/* ── blood ───────────────────────────────────── */
+.drip {
+  position: absolute;
+  top: 0;
+  border-radius: 0 0 999px 999px;
+  background: linear-gradient(to bottom, #3d0306, #7d0a10 70%, #a50e18);
+  transform-origin: top;
+  transform: scaleY(0);
+  animation: ooze var(--d, 12s) cubic-bezier(0.3, 0, 0.2, 1) var(--delay, 0s) forwards;
 }
 
-/* ── landing scenes ───────────────────────────── */
-.vignette {
+.drip::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -0.35em;
+  width: 140%;
+  aspect-ratio: 1 / 1.3;
+  transform: translateX(-50%);
+  border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+  background: #a50e18;
+}
+
+@keyframes ooze {
+  to { transform: scaleY(1); }
+}
+
+/* ── eyes in the dark ────────────────────────── */
+.eyes {
+  position: absolute;
+  display: flex;
+  gap: 0.9em;
   pointer-events: none;
-  background: radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, 0.75) 100%);
+  animation: eyes-blink var(--b, 7s) infinite var(--bd, 0s);
 }
 
+.eyes::before,
+.eyes::after {
+  content: "";
+  width: 0.9em;
+  height: 0.32em;
+  border-radius: 50%;
+  background: #ff2a2a;
+  box-shadow: 0 0 10px 2px rgba(255, 30, 30, 0.75), 0 0 28px 6px rgba(196, 20, 31, 0.35);
+}
+
+@keyframes eyes-blink {
+  0%, 30% { opacity: 0; }
+  34%, 62% { opacity: 1; }
+  63% { opacity: 0; }
+  64%, 70% { opacity: 1; }
+  74%, 100% { opacity: 0; }
+}
+
+.glow-pulse {
+  animation: glow-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes glow-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+/* ── scenes ──────────────────────────────────── */
 .cork {
-  background-color: #3a2a1c;
+  background-color: #241912;
   background-image:
-    radial-gradient(rgba(0, 0, 0, 0.25) 1px, transparent 1.5px),
-    radial-gradient(rgba(255, 220, 170, 0.08) 1px, transparent 1.5px);
+    radial-gradient(rgba(0, 0, 0, 0.35) 1px, transparent 1.5px),
+    radial-gradient(rgba(255, 220, 170, 0.05) 1px, transparent 1.5px);
   background-size: 7px 7px, 11px 11px;
   background-position: 0 0, 3px 5px;
 }
@@ -99,16 +256,19 @@ body {
 }
 
 .scroll-line {
-  animation: drip 1.8s ease-in-out infinite;
+  animation: drop 1.8s ease-in-out infinite;
   transform-origin: top;
 }
 
-@keyframes drip {
+@keyframes drop {
   0% { transform: scaleY(0); opacity: 1; }
   60% { transform: scaleY(1); opacity: 1; }
   100% { transform: scaleY(1); opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .scroll-line { animation: none; }
+  .grain::after, .grain::before, .flicker, .glitch::before, .glitch::after, .jitter,
+  .caret::after, .eyes, .glow-pulse, .scroll-line { animation: none; }
+  .drip { animation: none; transform: scaleY(1); }
+  .eyes { opacity: 0.8; }
 }

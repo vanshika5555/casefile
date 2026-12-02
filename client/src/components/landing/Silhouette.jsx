@@ -1,15 +1,23 @@
-/** Generic suspect silhouette — no real likeness, just a shape and a tint. */
-export default function Silhouette({ variant = 'plain', tint = '#2b2723', className = '' }) {
+/** Generic suspect silhouette — no real likeness, just a shape, a tint and (sometimes) eyes. */
+export default function Silhouette({ variant = 'plain', tint = '#1c1a18', eyes = false, eyesClass = '', className = '' }) {
+  const id = `sil-${variant}-${eyes ? 'e' : 'n'}`;
   return (
     <svg viewBox="0 0 100 120" className={className} aria-hidden="true">
       <defs>
-        <radialGradient id={`sil-bg-${variant}`} cx="50%" cy="30%" r="80%">
-          <stop offset="0%" stopColor="#3a352f" />
+        <radialGradient id={`${id}-bg`} cx="50%" cy="25%" r="85%">
+          <stop offset="0%" stopColor="#2a2724" />
           <stop offset="100%" stopColor={tint} />
         </radialGradient>
+        <filter id={`${id}-glow`} x="-100%" y="-100%" width="300%" height="300%">
+          <feGaussianBlur stdDeviation="1.6" result="b" />
+          <feMerge>
+            <feMergeNode in="b" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
       </defs>
-      <rect width="100" height="120" fill={`url(#sil-bg-${variant})`} />
-      <g fill="#0d0c0b">
+      <rect width="100" height="120" fill={`url(#${id}-bg)`} />
+      <g fill="#030303">
         <path d="M12 120 C12 88 30 74 50 74 C70 74 88 88 88 120Z" />
         <circle cx="50" cy="46" r="19" />
         {variant === 'hat' && (
@@ -19,17 +27,24 @@ export default function Silhouette({ variant = 'plain', tint = '#2b2723', classN
           </>
         )}
         {variant === 'bun' && <circle cx="50" cy="22" r="9" />}
-        {variant === 'glasses' && null}
       </g>
       {variant === 'glasses' && (
-        <g fill="none" stroke="#8a8278" strokeWidth="1.6">
+        <g fill="none" stroke="#6a645d" strokeWidth="1.6">
           <circle cx="42" cy="46" r="5" />
           <circle cx="58" cy="46" r="5" />
           <path d="M47 46h6" />
         </g>
       )}
-      {variant === 'unknown' && (
-        <text x="50" y="58" textAnchor="middle" fontFamily="Playfair Display, Georgia, serif" fontSize="30" fontWeight="800" fill="#d8323d">?</text>
+      {variant === 'dead' && (
+        <g stroke="#7a736b" strokeWidth="1.8" strokeLinecap="round">
+          <path d="M38 41l7 7M45 41l-7 7M55 41l7 7M62 41l-7 7" />
+        </g>
+      )}
+      {eyes && (
+        <g className={eyesClass} filter={`url(#${id}-glow)`} fill="#ff2323">
+          <ellipse cx="43" cy="47" rx="3.4" ry="1.4" />
+          <ellipse cx="57" cy="47" rx="3.4" ry="1.4" />
+        </g>
       )}
     </svg>
   );

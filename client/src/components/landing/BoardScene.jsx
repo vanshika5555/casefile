@@ -10,7 +10,7 @@ const PINS = [
 
 export default function BoardScene() {
   return (
-    <div className="board-inner relative h-full w-full overflow-hidden bg-[#2a1f16]">
+    <div className="board-inner relative h-full w-full overflow-hidden bg-[#140e0a]">
       <div className="cork absolute inset-0" />
       <div className="vignette absolute inset-0" />
 
@@ -24,7 +24,7 @@ export default function BoardScene() {
             x2="50%"
             y2="50%"
             pathLength="1"
-            stroke="#c62a35"
+            stroke="#9e0f18"
             strokeWidth="2.5"
             strokeLinecap="round"
             strokeDasharray="1 1"
@@ -51,16 +51,20 @@ export default function BoardScene() {
 
       <div className="target-photo absolute left-1/2 top-1/2 z-30 w-[clamp(120px,20vw,220px)] -translate-x-1/2 -translate-y-1/2">
         <div className="bg-paper p-2 pb-4 shadow-2xl">
-          <Silhouette variant="unknown" tint="#2b1d1d" className="aspect-[5/6] w-full" />
+          <Silhouette variant="plain" tint="#1d0b0c" eyes eyesClass="glow-pulse" className="aspect-[5/6] w-full" />
           <div className="mt-2 text-center font-type text-xs font-bold tracking-[0.3em] text-ink">WHO?</div>
         </div>
         <span className="absolute -top-2 left-1/2 h-4 w-4 -translate-x-1/2 rounded-full bg-blood-bright shadow-[0_2px_4px_rgba(0,0,0,0.6)]" />
       </div>
 
+      <div className="scrawl absolute left-[8%] top-[42%] z-30 -rotate-6 font-scrawl text-[clamp(16px,2.6vw,34px)] text-blood-bright drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
+        he never left the house
+      </div>
+
       <header className="board-head absolute inset-x-0 bottom-[7%] z-30 text-center">
         <div className="font-type text-sm tracking-[0.3em] text-blood-bright">03 / THE ACCUSATION</div>
-        <h2 className="mt-2 font-display text-4xl font-extrabold drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)] sm:text-6xl">Name the killer.</h2>
-        <p className="mx-auto mt-2 max-w-md px-6 text-paper-dim">Pin the evidence. Catch the contradiction. You get one accusation.</p>
+        <h2 className="mt-2 font-display text-4xl drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)] sm:text-6xl">Name the killer.</h2>
+        <p className="mx-auto mt-2 max-w-md px-6 text-paper-dim">Pin the evidence. Catch the contradiction. You get one accusation. Choose wrong and the killer walks.</p>
       </header>
     </div>
   );
