@@ -3,6 +3,8 @@ import Landing from './pages/Landing.jsx';
 import Login from './pages/Login.jsx';
 import Signup from './pages/Signup.jsx';
 import Profile from './pages/Profile.jsx';
+import Cases from './pages/Cases.jsx';
+import CaseFile from './pages/CaseFile.jsx';
 import NotFound from './pages/NotFound.jsx';
 import RequireAuth from './components/auth/RequireAuth.jsx';
 
@@ -18,6 +20,22 @@ export default function App() {
           element={
             <RequireAuth>
               <Profile />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/cases"
+          element={
+            <RequireAuth>
+              <Cases />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/case/:id"
+          element={
+            <RequireAuth>
+              <CaseFile />
             </RequireAuth>
           }
         />

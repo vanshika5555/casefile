@@ -7,6 +7,8 @@ import Avatar from '../components/auth/Avatar.jsx';
 import AvatarPicker from '../components/auth/AvatarPicker.jsx';
 import Field from '../components/auth/Field.jsx';
 import { Loading } from '../components/auth/RequireAuth.jsx';
+import AppHeader from '../components/AppHeader.jsx';
+import Portrait from '../components/case/Portrait.jsx';
 
 const fmtDate = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -77,6 +79,14 @@ export default function Profile() {
   const [other, setOther] = useState(null);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
+  const [recent, setRecent] = useState(null);
+
+  useEffect(() => {
+    if (!isMine) return;
+    api('/cases')
+      .then((d) => setRecent(d.cases.slice(0, 4)))
+      .catch(() => setRecent([]));
+  }, [isMine]);
 
   useEffect(() => {
     if (isMine) return;
@@ -114,16 +124,7 @@ export default function Profile() {
       <div className="lamp flicker pointer-events-none absolute inset-x-0 -top-10 h-[70vh]" />
       <div className="vignette pointer-events-none fixed inset-0" />
 
-      <header className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-6 pt-5 sm:px-10">
-        <Link to="/" className="font-sc text-xl tracking-[0.25em]">
-          CASE<span className="text-blood-bright">FILE</span>
-        </Link>
-        {isMine && (
-          <button onClick={() => signOut(false)} className="font-type text-xs uppercase tracking-[0.25em] text-smoke hover:text-paper">
-            Leave the house
-          </button>
-        )}
-      </header>
+      <AppHeader />
 
       <div className="relative z-10 mx-auto grid max-w-6xl gap-10 px-6 py-14 sm:px-10 lg:grid-cols-[320px_1fr]">
         {/* the polaroid */}
@@ -174,16 +175,46 @@ export default function Profile() {
             </div>
           </div>
 
-          <div className="mt-8 rounded-sm border border-dashed border-ash p-6">
-            <div className="font-type text-xs uppercase tracking-[0.3em] text-smoke">Case history</div>
-            <p className="mt-2 font-display text-2xl text-paper-dim">No cases yet.</p>
-            <p className="mt-1 font-type text-sm text-smoke">The first case file opens in Phase 2. Something is already waiting in it.</p>
+          <div className="mt-8 rounded-sm border border-ash bg-soot p-6">
+            <div className="flex items-center justify-between">
+              <div className="font-type text-xs uppercase tracking-[0.3em] text-smoke">Case history</div>
+              {isMine && (
+                <Link to="/cases" className="font-type text-[11px] uppercase tracking-[0.25em] text-blood-bright hover:underline">
+                  All cases →
+                </Link>
+              )}
+            </div>
+            {!isMine || (recent && recent.length === 0) ? (
+              <p className="mt-3 font-display text-2xl text-paper-dim">No cases yet.</p>
+            ) : !recent ? (
+              <p className="mt-3 font-type text-sm text-smoke">Pulling the files…</p>
+            ) : (
+              <ul className="mt-4 divide-y divide-ash">
+                {recent.map((c) => (
+                  <li key={c.id}>
+                    <Link to={`/case/${c.id}`} className="flex items-center gap-4 py-3 hover:text-blood-bright">
+                      <Portrait id={c.victim.portraitId} name={c.victim.name} dead className="h-14 w-11 shrink-0 rounded-sm" />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate font-display text-lg">{c.title}</div>
+                        <div className="font-type text-[11px] text-smoke">Case #{c.number} · {c.victim.name}</div>
+                      </div>
+                      <span className="font-type text-[10px] uppercase tracking-[0.2em] text-brass">{c.status}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           {isMine && (
-            <button onClick={() => signOut(true)} className="mt-8 font-type text-[11px] uppercase tracking-[0.25em] text-smoke underline-offset-4 hover:text-blood-bright hover:underline">
-              Sign out on every device
-            </button>
+            <div className="mt-8 flex flex-wrap gap-6">
+              <button onClick={() => signOut(false)} className="font-type text-[11px] uppercase tracking-[0.25em] text-paper-dim underline-offset-4 hover:text-paper hover:underline">
+                Leave the house
+              </button>
+              <button onClick={() => signOut(true)} className="font-type text-[11px] uppercase tracking-[0.25em] text-smoke underline-offset-4 hover:text-blood-bright hover:underline">
+                Sign out on every device
+              </button>
+            </div>
           )}
         </section>
       </div>

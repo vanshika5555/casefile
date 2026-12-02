@@ -135,10 +135,13 @@ export default function Landing() {
         </span>
         <nav className="pointer-events-auto flex items-center gap-4">
           {status === 'authed' ? (
+            <>
+            <Link to="/cases" className="font-type text-xs uppercase tracking-[0.2em] text-paper-dim hover:text-paper">My cases</Link>
             <Link to="/profile" className="group flex items-center gap-3">
               <span className="hidden font-type text-xs uppercase tracking-[0.2em] text-paper-dim group-hover:text-paper sm:inline">{user.displayName}</span>
               <Avatar avatar={user.avatar} className="h-10 w-[34px] rounded-sm border border-ash group-hover:border-blood-bright" />
             </Link>
+            </>
           ) : status === 'guest' ? (
             <>
               <Link to="/login" className="font-type text-xs uppercase tracking-[0.2em] text-paper-dim hover:text-paper">Log in</Link>

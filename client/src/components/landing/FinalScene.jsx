@@ -30,14 +30,13 @@ export default function FinalScene() {
         <div className="mt-10 flex flex-col items-center gap-3">
           {isAuthed ? (
             <>
-              <button
-                disabled
-                title="Opens in Phase 2"
-                className="rounded-sm border border-blood-bright bg-blood px-8 py-4 font-type uppercase tracking-[0.25em] text-paper shadow-[0_0_40px_rgba(196,20,31,0.35)] disabled:cursor-not-allowed disabled:opacity-80"
+              <Link
+                to="/cases"
+                className="rounded-sm border border-blood-bright bg-blood px-8 py-4 font-type uppercase tracking-[0.25em] text-paper shadow-[0_0_40px_rgba(196,20,31,0.35)] transition hover:bg-blood-bright"
               >
                 Open a case
-              </button>
-              <span className="font-type text-xs uppercase tracking-widest text-smoke">First case drops in Phase 2 · Your name is on the list, {user.displayName}</span>
+              </Link>
+              <span className="font-type text-xs uppercase tracking-widest text-smoke">Welcome back, {user.displayName}. They've been waiting.</span>
             </>
           ) : (
             <>

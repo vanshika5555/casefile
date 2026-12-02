@@ -291,3 +291,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .heartbeat { animation: none; }
 }
+
+@keyframes fadein {
+  from { opacity: 0; transform: translateY(8px); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: none; }
+}

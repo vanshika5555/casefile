@@ -28,6 +28,14 @@ The core design problem is keeping an LLM consistent across a whole investigatio
    truth and their lying rules, so a character can't know what they shouldn't.
 4. **Judge**: the accusation is scored on the server against the truth file.
 
+## Case generation
+
+1. **Seeds**: the server picks an occasion, an era and the weather at random, so cases differ in feel, not just in names.
+2. **Write**: Gemini receives the rules of a fair-play mystery, the portrait catalog and the six rooms, and returns one JSON case: victim, briefing, 4–5 suspects (motive, secret, alibi, what they know, what they lie about), 6–8 clues, and the truth file.
+3. **Validate and repair**: a zod schema plus story checks (the killer exists, at least 2 genuine clues point to the killer, at least 1 red herring, unique ids). Portraits are auto-fixed for gender, age, duplicates and availability. If a story check fails, the errors go back to the model as a *repair* turn (up to 3 attempts) instead of starting over.
+4. **Seal**: the full case is stored with `select: false`. The API only ever returns a projection without motives, secrets, lies, clue targets or the truth file, so even the player's own network tab can't spoil it.
+5. Without an `AI_API_KEY`, a hand-written demo case is served so the game is playable in development.
+
 ## Auth design
 
 - **Access token**: short-lived JWT (15 min), kept in memory on the client and never in localStorage, sent as `Authorization: Bearer`.
@@ -63,7 +71,7 @@ casefile/
 
 - [x] **Phase 0**: repo, client/server skeleton, health check, live socket, landing page
 - [x] **Phase 1**: auth (JWT + rotating refresh cookies, reuse detection), detective profiles
-- [ ] **Phase 2**: AI case generator and the truth file
+- [x] **Phase 2**: AI case generator (Gemini) with validation, self-repair and a sealed truth file; case files with painted portraits
 - [ ] **Phase 3**: interrogation room (suspect chat)
 - [ ] **Phase 4**: evidence board, notes, accusation and scoring
 - [ ] **Phase 5**: AI portraits and voices

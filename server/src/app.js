@@ -7,6 +7,7 @@ import { env, isProd } from './config/env.js';
 import healthRouter from './routes/health.js';
 import authRouter from './routes/auth.js';
 import usersRouter from './routes/users.js';
+import casesRouter from './routes/cases.js';
 import { notFound, errorHandler } from './middleware/error.js';
 
 export function createApp() {
@@ -22,6 +23,7 @@ export function createApp() {
   app.use('/api/health', healthRouter);
   app.use('/api/auth', authRouter);
   app.use('/api/users', usersRouter);
+  app.use('/api/cases', casesRouter);
 
   app.use(notFound);
   app.use(errorHandler);

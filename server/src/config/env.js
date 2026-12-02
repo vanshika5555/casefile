@@ -16,6 +16,8 @@ export const env = {
   CLIENT_URL: process.env.CLIENT_URL || 'http://localhost:5173',
   MONGO_URI: process.env.MONGO_URI || '',
   AI_API_KEY: process.env.AI_API_KEY || '',
+  AI_MODEL: process.env.AI_MODEL || 'gemini-3.5-flash',
+  CASES_PER_DAY: Number(process.env.CASES_PER_DAY) || 10,
 
   JWT_ACCESS_SECRET: secret('JWT_ACCESS_SECRET'),
   JWT_REFRESH_SECRET: secret('JWT_REFRESH_SECRET'),
