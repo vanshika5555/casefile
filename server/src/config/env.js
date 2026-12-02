@@ -28,7 +28,8 @@ export const env = {
 
   // cross-site deploys (client and API on different domains) need SameSite=None + Secure
   COOKIE_SECURE: process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === 'true' : isProd,
-  COOKIE_SAMESITE: process.env.COOKIE_SAMESITE || (isProd ? 'none' : 'lax'),
+  // client and API are served from one origin, so Lax is right; set 'none' only for split deploys
+  COOKIE_SAMESITE: process.env.COOKIE_SAMESITE || 'lax',
 };
 
 export { isProd };

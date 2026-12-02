@@ -1,7 +1,7 @@
 {
   "name": "casefile",
   "private": true,
-  "description": "CASEFILE — an AI murder-mystery detective game (MERN)",
+  "description": "CASEFILE \u2014 an AI murder-mystery detective game (MERN)",
   "workspaces": [
     "client",
     "server"

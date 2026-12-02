@@ -1,0 +1,28 @@
+# Render Blueprint — one web service serves the API and the built React app.
+# Render → New → Blueprint → pick this repo. You'll be asked for the secrets marked sync:false.
+services:
+  - type: web
+    name: casefile
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22
+      - key: MONGO_URI
+        sync: false
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_MODEL
+        value: gemini-3.5-flash
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: CASES_PER_DAY
+        value: 10
