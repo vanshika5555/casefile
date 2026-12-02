@@ -1,84 +1,138 @@
-import { useEffect, useState } from 'react';
+import { useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useGSAP } from '@gsap/react';
+import useLenis from '../lib/useLenis.js';
+import Hero from '../components/landing/Hero.jsx';
+import CaseScene from '../components/landing/CaseScene.jsx';
+import SuspectsScene from '../components/landing/SuspectsScene.jsx';
+import BoardScene from '../components/landing/BoardScene.jsx';
+import FinalScene from '../components/landing/FinalScene.jsx';
 import SystemStatus from '../components/SystemStatus.jsx';
 
-const LINE = 'Every case is new. Every suspect lies. One of them did it.';
+gsap.registerPlugin(ScrollTrigger, useGSAP);
 
-function useTypewriter(text, speed = 42) {
-  const [out, setOut] = useState('');
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setOut(text);
-      return;
-    }
-    let i = 0;
-    const id = setInterval(() => {
-      i += 1;
-      setOut(text.slice(0, i));
-      if (i >= text.length) clearInterval(id);
-    }, speed);
-    return () => clearInterval(id);
-  }, [text, speed]);
-  return out;
-}
-
-const STEPS = [
-  { n: '01', t: 'A crime is written', d: 'AI builds a fresh case — victim, scene, timeline, and a sealed truth file nobody sees.' },
-  { n: '02', t: 'Question the suspects', d: 'Interrogate each one. They have alibis, motives, secrets — and they will lie to you.' },
-  { n: '03', t: 'Name the killer', d: 'Pin the evidence, catch the contradiction, make your accusation. One shot.' },
-];
+// viewport helpers (re-evaluated on resize thanks to invalidateOnRefresh)
+const lensR = () => Math.min(window.innerWidth, window.innerHeight) * 0.17;
+const fullR = () => Math.hypot(window.innerWidth, window.innerHeight);
 
 export default function Landing() {
-  const typed = useTypewriter(LINE);
+  const root = useRef(null);
+  useLenis();
+
+  useGSAP(
+    () => {
+      const track = root.current.querySelector('.sus-track');
+
+      gsap.set('.lens-ring', { width: () => lensR() * 2, height: () => lensR() * 2, xPercent: -50, yPercent: -50 });
+      gsap.set('.lens-handle', { x: () => lensR() * 0.7, y: () => lensR() * 0.7, rotate: 45 });
+      gsap.set('.l-case', { clipPath: 'circle(0px at 50% 55%)' });
+      gsap.set('.l-sus', { clipPath: 'inset(0% 50% 0% 50%)' });
+      gsap.set('.l-board', { autoAlpha: 0 });
+      gsap.set('.l-final', { clipPath: 'circle(0px at 50% 50%)' });
+
+      const tl = gsap.timeline({
+        defaults: { ease: 'none' },
+        scrollTrigger: {
+          trigger: '.stage',
+          start: 'top top',
+          end: '+=1100%',
+          scrub: 1,
+          pin: true,
+          anticipatePin: 1,
+          invalidateOnRefresh: true,
+        },
+      });
+
+      // progress bar
+      tl.to('.progress', { scaleX: 1, duration: 19.5 }, 0);
+
+      // ── A · hero → magnifying glass → case (the case opens INSIDE the lens)
+      tl.to('.scroll-cue', { autoAlpha: 0, duration: 0.4 }, 0)
+        .to('.hero-copy', { y: -60, autoAlpha: 0, duration: 1 }, 0)
+        .to('.hero-lens', { autoAlpha: 1, duration: 0.6 }, 0.4)
+        .fromTo('.hero-lens', { scale: 0.4 }, { scale: 1, duration: 0.9, ease: 'power2.out' }, 0.4)
+        .to('.l-case', { clipPath: () => `circle(${lensR() - 3}px at 50% 55%)`, duration: 0.9, ease: 'power2.out' }, 0.4)
+        .fromTo('.case-inner', { scale: 2.2 }, { scale: 1.7, duration: 0.9 }, 0.4)
+        // dive through the lens
+        .to('.l-case', { clipPath: () => `circle(${fullR()}px at 50% 55%)`, duration: 1.8, ease: 'power2.in' }, 1.6)
+        .to('.hero-lens', { scale: 8, autoAlpha: 0, duration: 1.8, ease: 'power2.in' }, 1.6)
+        .to('.hero-bg', { scale: 1.6, duration: 1.8, ease: 'power2.in' }, 1.6)
+        .to('.case-inner', { scale: 1, duration: 1.8, ease: 'power2.out' }, 1.6);
+
+      // ── B · the case file opens
+      tl.from('.case-head > *', { y: 50, autoAlpha: 0, stagger: 0.15, duration: 0.7 }, 3.2)
+        .to('.folder-cover', { rotateX: -178, duration: 1.3, ease: 'power1.inOut' }, 3.8)
+        .from('.doc', { y: 80, scale: 0.85, autoAlpha: 0, stagger: 0.2, duration: 0.8, ease: 'power2.out' }, 4.5)
+        .from('.sealed', { scale: 3, autoAlpha: 0, duration: 0.35, ease: 'power4.in' }, 5.8);
+
+      // ── C · interrogation-room door slides open over the case
+      tl.to('.l-sus', { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.4, ease: 'power2.inOut' }, 6.8)
+        .to('.case-inner', { scale: 0.85, autoAlpha: 0.2, duration: 1.4 }, 6.8)
+        .fromTo('.sus-inner', { scale: 1.25 }, { scale: 1, duration: 1.4, ease: 'power2.out' }, 6.8);
+
+      // ── D · suspects line up
+      tl.from('.sus-head > *', { y: 40, autoAlpha: 0, stagger: 0.12, duration: 0.6 }, 7.0)
+        .from('.sus-card', { y: 80, autoAlpha: 0, stagger: 0.12, duration: 0.7 }, 7.3)
+        .to(
+          '.sus-track',
+          { x: () => Math.min(0, window.innerWidth - track.scrollWidth), duration: 2.6, ease: 'power1.inOut' },
+          8.9
+        )
+        .from('.lie-stamp', { scale: 3.5, autoAlpha: 0, duration: 0.3, ease: 'power4.in' }, 9.9);
+
+      // ── E · pull back onto the evidence board
+      tl.to('.sus-inner', { scale: 0.6, autoAlpha: 0, duration: 1.4, ease: 'power2.in' }, 11.8)
+        .to('.l-board', { autoAlpha: 1, duration: 0.6 }, 12.2)
+        .fromTo('.board-inner', { scale: 2.4 }, { scale: 1, duration: 1.4, ease: 'power2.out' }, 12.2);
+
+      // ── F · red string
+      tl.from('.pin-item', { scale: 0, autoAlpha: 0, stagger: 0.15, duration: 0.45, ease: 'back.out(2)' }, 13.4)
+        .from('.target-photo', { scale: 0, autoAlpha: 0, duration: 0.5, ease: 'back.out(2)' }, 13.6)
+        .to('.string', { strokeDashoffset: 0, stagger: 0.2, duration: 0.9 }, 14.0)
+        .from('.board-head > *', { y: 40, autoAlpha: 0, stagger: 0.12, duration: 0.6 }, 14.4);
+
+      // ── G · zoom into the unknown suspect → final CTA
+      tl.to('.board-head', { autoAlpha: 0, duration: 0.5 }, 15.8)
+        .to('.board-inner', { scale: 3, duration: 1.8, ease: 'power2.in' }, 15.9)
+        .to('.l-final', { clipPath: () => `circle(${fullR()}px at 50% 50%)`, duration: 1.8, ease: 'power3.in' }, 15.9)
+        .from('.final-inner > *', { y: 50, autoAlpha: 0, stagger: 0.15, duration: 0.7 }, 17.6)
+        .to({}, { duration: 1 }); // hold the ending a beat
+    },
+    { scope: root }
+  );
 
   return (
-    <main className="relative mx-auto flex min-h-dvh max-w-6xl flex-col px-6 pb-10 pt-6 sm:px-10">
-      <div className="lamp pointer-events-none absolute inset-x-0 -top-10 h-[80vh]" />
-
-      <header className="relative z-10 flex items-center justify-between">
+    <main ref={root} className="relative bg-ink">
+      {/* fixed chrome */}
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-center justify-between px-6 pt-5 sm:px-10">
         <span className="font-display text-xl font-extrabold tracking-[0.25em]">
           CASE<span className="text-blood-bright">FILE</span>
         </span>
-        <span className="font-type text-xs uppercase tracking-widest text-smoke">Build 0.1 · Phase 0</span>
+        <span className="font-type text-xs uppercase tracking-widest text-smoke">Build 0.2 · Phase 0</span>
       </header>
+      <div className="progress fixed inset-x-0 top-0 z-50 h-[3px] origin-left scale-x-0 bg-blood-bright" />
 
-      <section className="relative z-10 flex flex-1 flex-col justify-center py-16">
-        <div className="stamp mb-8 w-fit">Classified</div>
-
-        <h1 className="font-display text-5xl font-extrabold leading-[0.95] sm:text-7xl lg:text-8xl">
-          Somebody here
-          <br />
-          <em className="font-semibold italic text-blood-bright">is lying.</em>
-        </h1>
-
-        <p className="caret mt-8 min-h-[3.5rem] max-w-xl font-type text-lg text-paper-dim sm:text-xl">
-          {typed}
-        </p>
-
-        <div className="mt-10 flex flex-wrap items-center gap-4">
-          <button
-            disabled
-            className="group relative rounded-sm bg-blood px-7 py-3.5 font-type uppercase tracking-[0.2em] text-paper transition enabled:hover:bg-blood-bright disabled:cursor-not-allowed disabled:opacity-60"
-            title="Opens in Phase 2"
-          >
-            Open a case
-          </button>
-          <span className="font-type text-xs uppercase tracking-widest text-smoke">
-            First case drops in Phase 2
-          </span>
+      {/* pinned stage — scenes stacked, each revealed from inside the previous */}
+      <section className="stage relative h-dvh w-full overflow-hidden">
+        <div className="layer l-hero absolute inset-0 z-[1]">
+          <Hero />
+        </div>
+        <div className="layer l-case absolute inset-0 z-[2]" style={{ clipPath: 'circle(0px at 50% 55%)' }}>
+          <CaseScene />
+        </div>
+        <div className="layer l-sus absolute inset-0 z-[3]" style={{ clipPath: 'inset(0% 50% 0% 50%)' }}>
+          <SuspectsScene />
+        </div>
+        <div className="layer l-board absolute inset-0 z-[4]" style={{ opacity: 0, visibility: 'hidden' }}>
+          <BoardScene />
+        </div>
+        <div className="layer l-final absolute inset-0 z-[5]" style={{ clipPath: 'circle(0px at 50% 50%)' }}>
+          <FinalScene />
         </div>
       </section>
 
-      <section className="relative z-10 grid gap-px overflow-hidden rounded-sm border border-ash bg-ash sm:grid-cols-3">
-        {STEPS.map((s) => (
-          <article key={s.n} className="bg-soot p-6">
-            <div className="font-type text-sm text-blood-bright">{s.n}</div>
-            <h2 className="mt-3 font-display text-2xl font-semibold">{s.t}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-smoke">{s.d}</p>
-          </article>
-        ))}
-      </section>
-
-      <footer className="relative z-10 mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-ash pt-5">
+      <footer className="relative z-10 mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 border-t border-ash px-6 py-6 sm:px-10">
         <SystemStatus />
         <span className="font-type text-xs uppercase tracking-widest text-smoke">© {new Date().getFullYear()} Casefile</span>
       </footer>

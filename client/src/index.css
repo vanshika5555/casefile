@@ -78,3 +78,37 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .grain::after, .lamp, .caret::after { animation: none; }
 }
+
+/* ── landing scenes ───────────────────────────── */
+.vignette {
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, 0.75) 100%);
+}
+
+.cork {
+  background-color: #3a2a1c;
+  background-image:
+    radial-gradient(rgba(0, 0, 0, 0.25) 1px, transparent 1.5px),
+    radial-gradient(rgba(255, 220, 170, 0.08) 1px, transparent 1.5px);
+  background-size: 7px 7px, 11px 11px;
+  background-position: 0 0, 3px 5px;
+}
+
+.layer {
+  will-change: clip-path;
+}
+
+.scroll-line {
+  animation: drip 1.8s ease-in-out infinite;
+  transform-origin: top;
+}
+
+@keyframes drip {
+  0% { transform: scaleY(0); opacity: 1; }
+  60% { transform: scaleY(1); opacity: 1; }
+  100% { transform: scaleY(1); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-line { animation: none; }
+}
