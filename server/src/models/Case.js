@@ -16,6 +16,8 @@ const caseSchema = new mongoose.Schema(
     locks: { type: mongoose.Schema.Types.Mixed, default: null, select: false },
     // clueId → 'solved' | 'skipped'
     unlocked: { type: mongoose.Schema.Types.Mixed, default: {} },
+    difficulty: { type: String, enum: ['easy', 'normal', 'nightmare'], default: 'normal' },
+    hints: { type: [{ _id: false, level: Number, kind: String, text: String, at: Date }], default: [] },
     pinned: { type: [String], default: [] },
     accusation: {
       suspectId: String,
@@ -35,6 +37,7 @@ caseSchema.index({ owner: 1, daily: 1 }, { unique: true, partialFilterExpression
 caseSchema.index({ daily: 1, status: 1 });
 
 import { publicLock } from '../services/locks.js';
+import { difficultyOf, MAX_HINTS, HINT_COST } from '../services/difficulty.js';
 
 const publicClue = ({ id, title, roomId, description }) => ({ id, title, roomId, description });
 
@@ -63,6 +66,11 @@ export function toPublicCase(doc, file) {
     status: doc.status,
     source: doc.source,
     daily: doc.daily || null,
+    difficulty: doc.difficulty || 'normal',
+    questionsPerSuspect: difficultyOf(doc).questions,
+    hints: (doc.hints || []).map(({ level, text }) => ({ level, text })),
+    hintsLeft: MAX_HINTS - (doc.hints?.length || 0),
+    hintCost: HINT_COST,
     createdAt: doc.createdAt,
     title: f.title,
     tagline: f.tagline,

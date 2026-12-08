@@ -46,7 +46,7 @@ export const notesFor = (file, it) => {
   ].filter((n) => n.text);
 };
 
-export function publicInterrogation(file, it) {
+export function publicInterrogation(file, it, limit = env.QUESTIONS_PER_SUSPECT) {
   const asked = it ? it.messages.filter((m) => m.role === 'detective').length : 0;
   const stress = it?.stress ?? 10;
   return {
@@ -54,18 +54,18 @@ export function publicInterrogation(file, it) {
     messages: (it?.messages || []).map((m) => ({ role: m.role, text: m.text, mood: m.mood, at: m.createdAt })),
     stress,
     mood: moodFor(stress),
-    questionsLeft: Math.max(0, env.QUESTIONS_PER_SUSPECT - asked),
+    questionsLeft: Math.max(0, limit - asked),
     notes: it ? notesFor(file, it) : [],
   };
 }
 
-export async function ask({ caseDoc, owner, suspect, question }) {
+export async function ask({ caseDoc, owner, suspect, question, limit = env.QUESTIONS_PER_SUSPECT }) {
   const file = caseDoc.file;
   let it = await Interrogation.findOne({ case: caseDoc._id, suspectId: suspect.id });
   if (!it) it = new Interrogation({ case: caseDoc._id, owner, suspectId: suspect.id, messages: [{ role: 'suspect', text: suspect.opening, mood: 'calm' }] });
 
   const asked = it.messages.filter((m) => m.role === 'detective').length;
-  if (asked >= env.QUESTIONS_PER_SUSPECT) throw new HttpError(429, `${suspect.name} refuses to answer any more questions.`);
+  if (asked >= limit) throw new HttpError(429, `${suspect.name} refuses to answer any more questions.`);
 
   const ai = await getProvider();
   let out;

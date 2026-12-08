@@ -12,6 +12,8 @@ import SearchModal from '../components/case/SearchModal.jsx';
 import AccuseModal from '../components/case/AccuseModal.jsx';
 import LockedCard from '../components/puzzles/LockedCard.jsx';
 import PuzzleModal from '../components/puzzles/PuzzleModal.jsx';
+import Hunches from '../components/case/Hunches.jsx';
+import { DIFFS } from '../components/case/DifficultyPicker.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
 function SectionLabel({ n, children }) {
@@ -144,7 +146,8 @@ export default function CaseFile() {
       {/* header */}
       <section className="relative z-10 mx-auto max-w-6xl px-6 pt-14 sm:px-10">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="stamp jitter">Case #{c.number}</span>
+          <span className="stamp jitter">{c.daily ? `Daily · ${c.daily}` : `Case #${c.number}`}</span>
+          <span className={`rounded-sm border px-2 py-0.5 font-type text-[10px] uppercase tracking-[0.25em] ${DIFFS[c.difficulty || 'normal'].cls}`}>{DIFFS[c.difficulty || 'normal'].label}</span>
           {c.source === 'demo' && (
             <span className="rounded-sm border border-brass px-2 py-0.5 font-type text-[10px] uppercase tracking-[0.25em] text-brass">Demo case · add an AI key for unique cases</span>
           )}
@@ -251,7 +254,10 @@ export default function CaseFile() {
               </div>
             )}
           </div>
-          <Notebook notes={c.notes} suspects={c.suspects} title="Notebook" empty="Empty. Everything a suspect lets slip is written here automatically." />
+          <div className="space-y-6">
+            <Hunches c={c} setC={setC} closed={closed} />
+            <Notebook notes={c.notes} suspects={c.suspects} title="Notebook" empty="Empty. Everything a suspect lets slip is written here automatically." />
+          </div>
         </div>
       </section>
 

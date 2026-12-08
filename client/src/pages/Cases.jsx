@@ -5,6 +5,7 @@ import AppHeader from '../components/AppHeader.jsx';
 import Portrait from '../components/case/Portrait.jsx';
 import GeneratingOverlay from '../components/case/GeneratingOverlay.jsx';
 import useOpenCase from '../components/case/useOpenCase.js';
+import DifficultyPicker, { DIFFS } from '../components/case/DifficultyPicker.jsx';
 import TonightCard from '../components/meta/TonightCard.jsx';
 
 const STATUS = {
@@ -19,6 +20,7 @@ export default function Cases() {
   const [cases, setCases] = useState(null);
   const [loadError, setLoadError] = useState('');
   const { openCase, generating, error } = useOpenCase();
+  const [picking, setPicking] = useState(false);
 
   useEffect(() => {
     api('/cases')
@@ -31,6 +33,7 @@ export default function Cases() {
       <div className="lamp flicker pointer-events-none absolute inset-x-0 -top-10 h-[60vh]" />
       <div className="vignette pointer-events-none fixed inset-0" />
       {generating && <GeneratingOverlay />}
+      {picking && !generating && <DifficultyPicker onClose={() => setPicking(false)} onPick={(d) => { setPicking(false); openCase(d); }} />}
       <AppHeader />
 
       <section className="relative z-10 mx-auto max-w-6xl px-6 py-14 sm:px-10">
@@ -42,7 +45,7 @@ export default function Cases() {
             </h1>
           </div>
           <button
-            onClick={openCase}
+            onClick={() => setPicking(true)}
             disabled={generating}
             className="rounded-sm border border-blood-bright bg-blood px-7 py-3.5 font-type uppercase tracking-[0.25em] text-paper shadow-[0_0_40px_rgba(196,20,31,0.35)] transition hover:bg-blood-bright disabled:opacity-60"
           >
@@ -85,6 +88,7 @@ export default function Cases() {
                   </p>
                   <div className="mt-3 flex items-center gap-2">
                     <span className={`rounded-sm border px-2 py-0.5 font-type text-[10px] uppercase tracking-[0.2em] ${STATUS[c.status].cls}`}>{STATUS[c.status].label}</span>
+                    {c.difficulty && c.difficulty !== 'normal' && <span className={`rounded-sm border px-2 py-0.5 font-type text-[10px] uppercase tracking-[0.2em] ${DIFFS[c.difficulty].cls}`}>{DIFFS[c.difficulty].label}</span>}
                     <span className="font-type text-[10px] text-smoke">{fmt(c.createdAt)}</span>
                   </div>
                 </div>

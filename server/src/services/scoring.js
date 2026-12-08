@@ -5,9 +5,16 @@
  *  - each cited red herring: −100
  *  - efficiency: −15 per question beyond 15, −40 per room searched beyond 4
  *  - puzzles: +40 per puzzle solved, −75 per puzzle skipped
+ *  - hints: −100 each
+ *  - difficulty: free question/room allowance and a final multiplier
  *  - wrong killer: 0
  */
-export function scoreAccusation(file, { suspectId, evidence }, { questionsAsked, roomsSearched, puzzlesSolved = 0, puzzlesSkipped = 0 }) {
+export function scoreAccusation(
+  file,
+  { suspectId, evidence },
+  { questionsAsked, roomsSearched, puzzlesSolved = 0, puzzlesSkipped = 0, hintsUsed = 0 },
+  { label = 'Normal', freeQuestions = 15, freeRooms = 4, multiplier = 1 } = {}
+) {
   const killer = file.truth.killerId;
   const correct = suspectId === killer;
   const cited = evidence.map((id) => file.clues.find((c) => c.id === id)).filter(Boolean);
@@ -22,12 +29,15 @@ export function scoreAccusation(file, { suspectId, evidence }, { questionsAsked,
     { label: 'Named the killer', points: 1000 },
     strong && { label: `${strong} piece${strong > 1 ? 's' : ''} of evidence that prove it`, points: 150 * strong },
     herrings && { label: `${herrings} red herring${herrings > 1 ? 's' : ''} cited`, points: -100 * herrings },
-    questionsAsked > 15 && { label: `${questionsAsked - 15} extra questions`, points: -15 * (questionsAsked - 15) },
-    roomsSearched > 4 && { label: `${roomsSearched - 4} extra rooms searched`, points: -40 * (roomsSearched - 4) },
+    questionsAsked > freeQuestions && { label: `${questionsAsked - freeQuestions} extra question${questionsAsked - freeQuestions > 1 ? "s" : ""}`, points: -15 * (questionsAsked - freeQuestions) },
+    roomsSearched > freeRooms && { label: `${roomsSearched - freeRooms} extra room${roomsSearched - freeRooms > 1 ? "s" : ""} searched`, points: -40 * (roomsSearched - freeRooms) },
     puzzlesSolved > 0 && { label: `${puzzlesSolved} puzzle${puzzlesSolved > 1 ? 's' : ''} cracked`, points: 40 * puzzlesSolved },
     puzzlesSkipped > 0 && { label: `${puzzlesSkipped} puzzle${puzzlesSkipped > 1 ? 's' : ''} given up`, points: -75 * puzzlesSkipped },
+    hintsUsed > 0 && { label: `${hintsUsed} hunch${hintsUsed > 1 ? 'es' : ''} used`, points: -100 * hintsUsed },
   ].filter(Boolean);
 
-  const score = Math.max(100, breakdown.reduce((n, b) => n + b.points, 0));
+  const base = Math.max(100, breakdown.reduce((n, b) => n + b.points, 0));
+  const score = Math.round(base * multiplier);
+  if (multiplier !== 1) breakdown.push({ label: `${label} ×${multiplier}`, points: score - base });
   return { correct, score, breakdown };
 }

@@ -6,6 +6,7 @@ import Portrait from '../components/case/Portrait.jsx';
 import ClueCard from '../components/case/ClueCard.jsx';
 import GeneratingOverlay from '../components/case/GeneratingOverlay.jsx';
 import useOpenCase from '../components/case/useOpenCase.js';
+import DifficultyPicker, { DIFFS } from '../components/case/DifficultyPicker.jsx';
 import { Loading } from '../components/auth/RequireAuth.jsx';
 import { Badge } from '../components/meta/Badges.jsx';
 
@@ -43,6 +44,7 @@ export default function Reveal() {
   const [error, setError] = useState('');
   const [intro, setIntro] = useState(true);
   const { openCase, generating, error: openError } = useOpenCase();
+  const [picking, setPicking] = useState(false);
   const location = useLocation();
   const [unlocks] = useState(() => location.state?.newAchievements || []);
   const [rank, setRank] = useState(null);
@@ -75,6 +77,7 @@ export default function Reveal() {
     <main className="relative min-h-dvh overflow-hidden pb-24">
       {intro && <Verdict correct={accusation.correct} accused={accused} killer={killer} onDone={() => setIntro(false)} />}
       {generating && <GeneratingOverlay />}
+      {picking && !generating && <DifficultyPicker onClose={() => setPicking(false)} onPick={(d) => { setPicking(false); openCase(d); }} />}
       <div className="lamp flicker pointer-events-none absolute inset-x-0 -top-10 h-[70vh]" />
       <div className="vignette pointer-events-none fixed inset-0" />
       <AppHeader />
@@ -233,7 +236,7 @@ export default function Reveal() {
 
       <section className="relative z-10 mx-auto mt-20 flex max-w-6xl flex-wrap items-center gap-4 px-6 sm:px-10">
         <button
-          onClick={openCase}
+          onClick={() => setPicking(true)}
           disabled={generating}
           className="rounded-sm border border-blood-bright bg-blood px-8 py-4 font-type uppercase tracking-[0.25em] text-paper shadow-[0_0_40px_rgba(196,20,31,0.35)] hover:bg-blood-bright disabled:opacity-60"
         >

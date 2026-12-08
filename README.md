@@ -70,6 +70,18 @@ More than half the evidence in every case is locked behind one of ten mini-games
 
 Locks are generated deterministically from the case id (seeded RNG), only seeds and answers are stored (≈250 bytes per lock), and the public view never contains an answer or a seed. Wrong answers are rate-limited (12 per minute per lock). Solving earns +40; giving up forces the lock open for −75.
 
+## Difficulty and hunches
+
+| | Easy | Normal | Nightmare |
+| --- | --- | --- | --- |
+| Suspects | 4 | 4–5 | 5 |
+| Questions per suspect | 16 | 12 | 7 |
+| Locked exhibits | fewer | ~60% | almost all |
+| Free questions / rooms before penalties | 22 / 6 | 15 / 4 | 10 / 3 |
+| Score multiplier | ×0.75 | ×1 | ×1.5 |
+
+Hunches (`services/hints.js`) cost −100 each, three per case, escalating: rule out an innocent → where the case-breaking evidence is → expose a red herring. They are computed from the live case state and never name the killer. The daily case is always Normal.
+
 ## Daily case and leaderboards
 
 - One AI case is generated per calendar day (`DAILY_TZ`, default Asia/Kolkata) and stored in `dailycases`. Generation is deduped in-process and tolerant of duplicate-key races.
@@ -127,7 +139,7 @@ casefile/
 - [x] **Phase 4**: room search, evidence board, accusation, reveal and scoring
 - [x] **Phase 4.5**: 10 puzzle locks: combination lock, cipher wheel, fingerprint match, sliding photo, flashlight hunt, fuse box, memory pairs, morse tapping, music box, torn letter
 - [x] **Phase 5**: daily case (same case and puzzles for everyone), nightly and all-time leaderboards, 12 achievements
-- [ ] **Phase 5.5**: hints, difficulty levels
+- [x] **Phase 5.5**: Easy / Normal / Nightmare difficulty, 3 escalating hunches per case
 - [ ] **Phase 7**: AI voices
 - [ ] **Phase 6**: multiplayer rooms (Socket.io + Redis), voting
 - [x] **Deploy**: single-service Render blueprint

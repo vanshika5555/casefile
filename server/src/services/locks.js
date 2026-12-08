@@ -120,10 +120,10 @@ function codeSources(file) {
 }
 
 /** build the locks for a case: { [clueId]: { type, prompt, params, answer } } */
-export function generateLocks(caseId, file) {
+export function generateLocks(caseId, file, lockDelta = 0) {
   const r = rng(String(caseId));
   const clues = [...file.clues].sort((a, b) => a.id.localeCompare(b.id));
-  const lockCount = Math.min(6, Math.max(3, Math.ceil(clues.length * 0.6)));
+  const lockCount = Math.min(clues.length - 1, Math.max(2, Math.min(6, Math.max(3, Math.ceil(clues.length * 0.6))) + lockDelta));
   const chosen = shuffle(clues, r).slice(0, lockCount);
   const types = shuffle(PUZZLE_TYPES, r);
   const codes = codeSources(file);

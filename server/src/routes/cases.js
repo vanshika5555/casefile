@@ -4,6 +4,8 @@ import { Case, toPublicCase, buildReveal, visibleClue, usableClueIds } from '../
 import { generateLocks, checkAnswer } from '../services/locks.js';
 import { earned, achievementById } from '../services/achievements.js';
 import { scoreAccusation } from '../services/scoring.js';
+import { DIFFICULTIES, DIFFICULTY_IDS, difficultyOf, MAX_HINTS, HINT_COST } from '../services/difficulty.js';
+import { nextHint } from '../services/hints.js';
 import { User } from '../models/User.js';
 import { requireAuth, requireDb } from '../middleware/auth.js';
 import { generateCase } from '../services/caseGenerator.js';
@@ -19,8 +21,11 @@ router.use(requireDb, requireAuth);
 
 const inFlight = new Set(); // one generation per player at a time
 
-router.post('/', async (req, res) => {
+const createSchema = z.object({ difficulty: z.enum(DIFFICULTY_IDS).default('normal') }).default({ difficulty: 'normal' });
+
+router.post('/', validate(createSchema), async (req, res) => {
   const owner = req.auth.userId;
+  const difficulty = req.body?.difficulty || 'normal';
   if (inFlight.has(owner)) throw new HttpError(429, 'A case is already being written for you.');
 
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
@@ -29,9 +34,9 @@ router.post('/', async (req, res) => {
 
   inFlight.add(owner);
   try {
-    const { file, source, model } = await generateCase();
+    const { file, source, model } = await generateCase({ suspectCount: DIFFICULTIES[difficulty].suspects });
     const number = String(Math.floor(1000 + Math.random() * 9000));
-    const doc = await Case.create({ owner, number, source, model, title: file.title, file });
+    const doc = await Case.create({ owner, number, source, model, title: file.title, file, difficulty });
     await User.updateOne({ _id: owner }, { $inc: { 'stats.casesPlayed': 1 } });
     res.status(201).json({ ok: true, case: toPublicCase(doc, file) });
   } finally {
@@ -50,6 +55,7 @@ router.get('/', async (req, res) => {
       status: d.status,
       source: d.source,
       daily: d.daily || null,
+      difficulty: d.difficulty || 'normal',
       createdAt: d.createdAt,
       victim: { name: d.file.victim.name, portraitId: d.file.victim.portraitId },
       setting: d.file.setting,
@@ -63,7 +69,7 @@ async function loadCase(req) {
   if (!doc) throw notFound('No such case');
   // cases created before puzzles existed get their locks on first open
   if (!doc.locks) {
-    doc.locks = generateLocks(doc.daily ? `daily-${doc.daily}` : doc._id, doc.file);
+    doc.locks = generateLocks(doc.daily ? `daily-${doc.daily}` : doc._id, doc.file, difficultyOf(doc).lockDelta);
     await Case.updateOne({ _id: doc._id }, { $set: { locks: doc.locks } });
   }
   doc.unlocked ||= {};
@@ -78,7 +84,7 @@ router.get('/:id', async (req, res) => {
     const it = its.find((x) => x.suspectId === s.id);
     const asked = it ? it.messages.filter((m) => m.role === 'detective').length : 0;
     const stress = it?.stress ?? 10;
-    return { ...s, interrogation: { asked, questionsLeft: Math.max(0, env.QUESTIONS_PER_SUSPECT - asked), stress, mood: moodFor(stress) } };
+    return { ...s, interrogation: { asked, questionsLeft: Math.max(0, difficultyOf(doc).questions - asked), stress, mood: moodFor(stress) } };
   });
   pub.notes = its.flatMap((it) => notesFor(doc.file, it));
   res.json({ ok: true, case: pub });
@@ -94,7 +100,7 @@ router.get('/:id/suspects/:sid', async (req, res) => {
   const doc = await loadCase(req);
   const suspect = findSuspect(doc, req.params.sid);
   const it = await Interrogation.findOne({ case: doc._id, suspectId: suspect.id });
-  const pub = publicInterrogation(doc.file, it);
+  const pub = publicInterrogation(doc.file, it, difficultyOf(doc).questions);
   if (!it) pub.messages = [{ role: 'suspect', text: suspect.opening, mood: 'calm' }];
   res.json({ ok: true, interrogation: { ...pub, suspectId: suspect.id } });
 });
@@ -110,7 +116,7 @@ router.post('/:id/suspects/:sid/ask', validate(askSchema), async (req, res) => {
   if (asking.has(key)) throw new HttpError(429, 'Let them answer first.');
   asking.add(key);
   try {
-    const result = await ask({ caseDoc: doc, owner: req.auth.userId, suspect, question: req.body.question });
+    const result = await ask({ caseDoc: doc, owner: req.auth.userId, suspect, question: req.body.question, limit: difficultyOf(doc).questions });
     res.json({ ok: true, interrogation: { ...result, suspectId: suspect.id } });
   } finally {
     asking.delete(key);
@@ -167,7 +173,8 @@ router.post('/:id/accuse', validate(accuseSchema), async (req, res) => {
     roomsSearched: doc.searchedRooms.length,
     puzzlesSolved: via.filter((v) => v === 'solved').length,
     puzzlesSkipped: via.filter((v) => v === 'skipped').length,
-  });
+    hintsUsed: doc.hints?.length || 0,
+  }, difficultyOf(doc));
 
   // atomic: only the first accusation wins, even if two requests race
   const status = result.correct ? 'solved' : 'failed';
@@ -226,6 +233,20 @@ router.post('/:id/accuse', validate(accuseSchema), async (req, res) => {
     reveal: buildReveal(updated, updated.file),
     newAchievements: newAchievements.map(achievementById),
   });
+});
+
+// ── hunches ──────────────────────────────────────────────────
+router.post('/:id/hint', async (req, res) => {
+  const doc = await loadCase(req);
+  if (doc.status !== 'open') throw new HttpError(409, 'This case is closed.');
+  const used = doc.hints?.length || 0;
+  if (used >= MAX_HINTS) throw new HttpError(429, "You've used every hunch you have. Trust the evidence.");
+  const h = nextHint(doc);
+  const hint = { level: h.level, kind: h.kind, text: h.text, at: new Date() };
+  // atomic: the hint lands only if nobody else added one in between
+  const { modifiedCount } = await Case.updateOne({ _id: doc._id, status: 'open', hints: { $size: used } }, { $push: { hints: hint } });
+  if (!modifiedCount) throw new HttpError(409, 'Take a breath. One hunch at a time.');
+  res.json({ ok: true, hint: { level: hint.level, text: hint.text }, hintsLeft: MAX_HINTS - used - 1, cost: HINT_COST });
 });
 
 // ── puzzles ──────────────────────────────────────────────────

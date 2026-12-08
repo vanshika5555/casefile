@@ -23,7 +23,7 @@ async function getProvider() {
  * Write a new case. Up to 3 attempts: each failed validation is fed back to the
  * model as a repair request, so it fixes its own mistakes instead of starting over.
  */
-export async function generateCase() {
+export async function generateCase({ suspectCount } = {}) {
   const ai = await getProvider();
   if (!ai) {
     const { ok, file } = validateCase(structuredClone(DEMO_CASE));
@@ -31,7 +31,7 @@ export async function generateCase() {
     return { file, source: 'demo', model: null, attempts: 0 };
   }
 
-  const seeds = { occasion: pick(OCCASIONS), era: pick(ERAS), weather: pick(WEATHER), suspectCount: Math.random() < 0.35 ? 5 : 4 };
+  const seeds = { occasion: pick(OCCASIONS), era: pick(ERAS), weather: pick(WEATHER), suspectCount: suspectCount || (Math.random() < 0.35 ? 5 : 4) };
   const messages = [{ role: 'user', text: buildUserPrompt(seeds) }];
   let lastErrors = [];
 
