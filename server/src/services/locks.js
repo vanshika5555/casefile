@@ -64,8 +64,48 @@ export function fingerprintPaths(shapeSeed, jitterSeed) {
   return paths;
 }
 
-export const PUZZLE_TYPES = ['code', 'cipher', 'slider', 'fingerprint', 'flashlight'];
-export const CLIENT_SOLVED = new Set(['slider', 'flashlight']); // skill puzzles, verified client-side
+export const PUZZLE_TYPES = ['code', 'cipher', 'slider', 'fingerprint', 'flashlight', 'fuse', 'memory', 'morse', 'musicbox', 'letter'];
+// skill puzzles, verified client-side
+export const CLIENT_SOLVED = new Set(['slider', 'flashlight', 'fuse', 'memory', 'musicbox', 'letter']);
+
+const MORSE = { A: '.-', B: '-...', C: '-.-.', D: '-..', E: '.', F: '..-.', G: '--.', H: '....', I: '..', J: '.---', K: '-.-', L: '.-..', M: '--', N: '-.', O: '---', P: '.--.', Q: '--.-', R: '.-.', S: '...', T: '-', U: '..-', V: '...-', W: '.--', X: '-..-', Y: '-.--', Z: '--..' };
+const MORSE_WORDS = ['GRAVE', 'BLOOD', 'KNIFE', 'TOMB', 'CRYPT', 'HELP', 'LIAR', 'POISON', 'GUILT', 'SHADOW', 'DEAD', 'WATCH', 'RUN', 'CELLAR', 'NOOSE'];
+
+const N = 1, E = 2, S = 4, W = 8;
+const dirBit = (dr, dc) => (dr === -1 ? N : dr === 1 ? S : dc === 1 ? E : W);
+/** a rotate-the-tiles circuit: one guaranteed route from the left edge to the right edge */
+function fuseBoard(r) {
+  const rows = 4, cols = 5;
+  const tiles = Array(rows * cols).fill(0);
+  const startRow = Math.floor(r() * rows);
+  let row = startRow, from = W;
+  for (let c = 0; c < cols; c++) {
+    // wander up or down inside this column, then step right
+    const target = Math.floor(r() * rows);
+    while (true) {
+      const next = row === target ? null : row < target ? 1 : -1;
+      const out = next === null ? E : dirBit(next, 0);
+      tiles[row * cols + c] |= from | out;
+      if (next === null) break;
+      row += next;
+      from = dirBit(-next, 0);
+    }
+    from = W;
+  }
+  const endRow = row;
+  const shapes = [N | S, N | E, N | E | S, N | E]; // straight, corner, T, corner
+  for (let i = 0; i < tiles.length; i++) if (!tiles[i]) tiles[i] = shapes[Math.floor(r() * shapes.length)];
+  let rot = tiles.map(() => Math.floor(r() * 4));
+  if (rot.every((x) => x === 0)) rot = rot.map(() => 1);
+  return { rows, cols, startRow, endRow, tiles, rot };
+}
+
+const LETTERS = [
+  (v) => ['If you are reading this,', 'then I was right to be afraid.', 'Someone in this house', 'wants me gone before morning.', `— ${v}`],
+  (v) => ['I know what you took.', 'I have the proof locked away', 'and tonight I will say it', 'in front of all of them.', `— ${v}`],
+  (v) => ['Burn this once you read it.', 'Meet me where no one walks', 'after the clocks strike late.', 'Come alone. Tell no one.', `— ${v}`],
+  (v) => ['They smile at dinner', 'and count the days until the will.', 'I have changed it again.', 'Let them find out the hard way.', `— ${v}`],
+];
 
 const caesar = (text, k) =>
   text.toUpperCase().replace(/[A-Z]/g, (ch) => String.fromCharCode(((ch.charCodeAt(0) - 65 + k) % 26) + 65));
@@ -83,15 +123,18 @@ function codeSources(file) {
 export function generateLocks(caseId, file) {
   const r = rng(String(caseId));
   const clues = [...file.clues].sort((a, b) => a.id.localeCompare(b.id));
-  const lockCount = Math.min(5, Math.max(2, Math.round(clues.length / 2)));
+  const lockCount = Math.min(6, Math.max(3, Math.ceil(clues.length * 0.6)));
   const chosen = shuffle(clues, r).slice(0, lockCount);
   const types = shuffle(PUZZLE_TYPES, r);
   const codes = codeSources(file);
+  const faces = [...new Set([file.victim.portraitId, ...file.suspects.map((x) => x.portraitId)].filter(Boolean))];
+  const victimFirst = file.victim.name.split(' ')[0];
   const locks = {};
 
   chosen.forEach((clue, i) => {
     let type = types[i % types.length];
     if (type === 'code' && !codes.length) type = 'cipher';
+    if (type === 'memory' && faces.length < 4) type = 'morse';
     const seed = Math.floor(r() * 1e9);
 
     if (type === 'code') {
@@ -115,6 +158,26 @@ export function generateLocks(caseId, file) {
         params: { seeds, jitter: seed, rotations: [Math.floor(r() * 4) * 90, ...seeds.map(() => Math.floor(r() * 4) * 90)] },
         answer: String(correct),
       };
+    } else if (type === 'fuse') {
+      locks[clue.id] = { type, prompt: 'The fuse box is dead. Turn the burnt tiles until the current runs from the left terminal to the right.', params: fuseBoard(r), answer: 'solved' };
+    } else if (type === 'memory') {
+      locks[clue.id] = { type, prompt: 'A drawer of photographs, face down. Match every pair before the candle burns out.', params: { faces: faces.slice(0, 6), seed }, answer: 'solved' };
+    } else if (type === 'morse') {
+      const word = MORSE_WORDS[Math.floor(r() * MORSE_WORDS.length)];
+      locks[clue.id] = {
+        type,
+        prompt: 'Something is tapping inside the wall. Long and short. Write down what it spells.',
+        params: { code: word.split('').map((ch) => MORSE[ch]), chart: MORSE },
+        answer: word,
+      };
+    } else if (type === 'musicbox') {
+      const seq = Array.from({ length: 6 }, () => Math.floor(r() * 5));
+      locks[clue.id] = { type, prompt: 'A music box plays a broken tune. Play it back, note for note, and the false bottom opens.', params: { seq }, answer: 'solved' };
+    } else if (type === 'letter') {
+      const lines = LETTERS[Math.floor(r() * LETTERS.length)](victimFirst);
+      let order = shuffle(lines.map((_, k) => k), r);
+      if (order.every((v, k) => v === k)) order = [...order.slice(1), order[0]];
+      locks[clue.id] = { type, prompt: 'A letter, torn into strips and stuffed in the grate. Put the strips back in order.', params: { strips: order.map((k) => ({ k, text: lines[k] })) }, answer: 'solved' };
     } else if (type === 'slider') {
       locks[clue.id] = { type, prompt: 'A photograph torn into pieces. Put it back together.', params: { roomId: clue.roomId, seed }, answer: 'solved' };
     } else {
@@ -128,7 +191,7 @@ export function generateLocks(caseId, file) {
 /** check an answer. Returns true/false. */
 export function checkAnswer(lock, answer) {
   if (CLIENT_SOLVED.has(lock.type)) return answer === 'solved';
-  return String(answer).trim() === lock.answer;
+  return String(answer).trim().toUpperCase() === String(lock.answer).toUpperCase();
 }
 
 /** the part of a lock the player may see — fingerprints are drawn here so seeds never leave the server */

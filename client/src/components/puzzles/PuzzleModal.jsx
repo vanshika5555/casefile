@@ -6,6 +6,11 @@ import CipherWheel from './CipherWheel.jsx';
 import Fingerprint from './Fingerprint.jsx';
 import SlidingTiles from './SlidingTiles.jsx';
 import FlashlightHunt from './FlashlightHunt.jsx';
+import FuseBox from './FuseBox.jsx';
+import MemoryPairs from './MemoryPairs.jsx';
+import MorseWall from './MorseWall.jsx';
+import MusicBox from './MusicBox.jsx';
+import TornLetter from './TornLetter.jsx';
 
 export const PUZZLE_NAMES = {
   code: 'Combination lock',
@@ -13,9 +18,14 @@ export const PUZZLE_NAMES = {
   fingerprint: 'Fingerprint match',
   slider: 'Torn photograph',
   flashlight: 'Something in the dark',
+  fuse: 'The fuse box',
+  memory: 'Face-down photographs',
+  morse: 'Tapping in the wall',
+  musicbox: 'The music box',
+  letter: 'The torn letter',
 };
 
-const GAMES = { code: CodeLock, cipher: CipherWheel, fingerprint: Fingerprint, slider: SlidingTiles, flashlight: FlashlightHunt };
+const GAMES = { code: CodeLock, cipher: CipherWheel, fingerprint: Fingerprint, slider: SlidingTiles, flashlight: FlashlightHunt, fuse: FuseBox, memory: MemoryPairs, morse: MorseWall, musicbox: MusicBox, letter: TornLetter };
 
 export default function PuzzleModal({ caseId, clue, onUnlocked, onClose }) {
   const [busy, setBusy] = useState(false);

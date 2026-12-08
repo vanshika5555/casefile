@@ -53,7 +53,7 @@ The core design problem is keeping an LLM consistent across a whole investigatio
 
 ## Puzzle locks
 
-About half the evidence in every case is locked behind a mini-game:
+More than half the evidence in every case is locked behind one of ten mini-games:
 
 | Puzzle | How it works | Verified |
 | --- | --- | --- |
@@ -62,6 +62,11 @@ About half the evidence in every case is locked behind a mini-game:
 | Fingerprint match | whorl prints drawn server-side from seeds; the target gets different ridge noise and rotation, so it must be matched by eye | server |
 | Torn photograph | 3×3 sliding puzzle of the room photo (scrambled by legal moves, so always solvable) | client |
 | Something in the dark | flashlight hunt for three glints in a pitch-black room | client |
+| The fuse box | rotate circuit tiles until current runs terminal to terminal (one guaranteed route, live trace) | client |
+| Face-down photographs | memory pairs with the case's own suspect portraits | client |
+| Tapping in the wall | a word blinked and beeped in Morse; decode it with the torn chart | server |
+| The music box | repeat a growing 6-note tune (Simon-style, WebAudio) | client |
+| The torn letter | swap torn strips of a letter from the victim back into order | client |
 
 Locks are generated deterministically from the case id (seeded RNG), only seeds and answers are stored (≈250 bytes per lock), and the public view never contains an answer or a seed. Wrong answers are rate-limited (12 per minute per lock). Solving earns +40; giving up forces the lock open for −75.
 
@@ -120,9 +125,9 @@ casefile/
 - [x] **Phase 2**: AI case generator (Gemini) with validation, self-repair and a sealed truth file; case files with painted portraits
 - [x] **Phase 3**: interrogation room: in-character suspects, composure meter, auto-notebook
 - [x] **Phase 4**: room search, evidence board, accusation, reveal and scoring
-- [x] **Phase 4.5**: puzzle locks: combination lock, cipher wheel, fingerprint match, sliding photo, flashlight hunt
+- [x] **Phase 4.5**: 10 puzzle locks: combination lock, cipher wheel, fingerprint match, sliding photo, flashlight hunt, fuse box, memory pairs, morse tapping, music box, torn letter
 - [x] **Phase 5**: daily case (same case and puzzles for everyone), nightly and all-time leaderboards, 12 achievements
-- [ ] **Phase 5.5**: more puzzles, hints, difficulty levels
+- [ ] **Phase 5.5**: hints, difficulty levels
 - [ ] **Phase 7**: AI voices
 - [ ] **Phase 6**: multiplayer rooms (Socket.io + Redis), voting
 - [x] **Deploy**: single-service Render blueprint

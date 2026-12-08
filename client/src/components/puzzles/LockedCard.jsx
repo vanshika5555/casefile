@@ -1,7 +1,7 @@
 import { ROOM_NAMES } from '../../lib/assets.js';
 import { PUZZLE_NAMES } from './PuzzleModal.jsx';
 
-const ICON = { code: '🔐', cipher: '✉', fingerprint: '🖐', slider: '🧩', flashlight: '🔦' };
+const ICON = { code: '🔐', cipher: '✉', fingerprint: '🖐', slider: '🧩', flashlight: '🔦', fuse: '⚡', memory: '🃏', morse: '📡', musicbox: '🎼', letter: '📜' };
 
 export default function LockedCard({ clue, onSolve, disabled }) {
   return (
