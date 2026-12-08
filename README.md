@@ -1,5 +1,7 @@
 # CASEFILE
 
+[![CI](https://github.com/vanshika5555/casefile/actions/workflows/ci.yml/badge.svg)](https://github.com/vanshika5555/casefile/actions/workflows/ci.yml) · **[Play it live →](https://casefile-i975.onrender.com)**
+
 **Every case is new. Every suspect lies. One of them did it.**
 
 An AI-powered murder-mystery game. Each case is generated fresh by an LLM: victim, scene,
@@ -115,6 +117,20 @@ npm run dev                   # api :5000 + web :5173
 ```
 
 Open http://localhost:5173. The footer shows live API / DB / socket status.
+
+## Tests
+
+```bash
+npm test                                            # unit tests (no database needed)
+TEST_MONGO_URI=mongodb://localhost:27017/x npm test # + API tests against a real MongoDB
+```
+
+Built on Node's own test runner (`node:test`) and supertest. 26 tests:
+
+- **Unit:** scoring (every rule, the floor, difficulty multipliers), puzzle locks (deterministic, no answer or seed ever in the public view, every fuse board solvable), hunches (escalate, never name the killer), achievements, case validation, daily keys.
+- **API:** refresh-token rotation and replay rejection, privacy between players, the truth file never leaking while a case is open, a full Nightmare game (puzzles, hunch, one accusation only, reveal, stats), the per-difficulty question limit, squad mode (invite code, 4-player cap, shared state, votes, host-only accusation, shared credit), and the daily case (one per player, identical puzzles, ranked board).
+
+GitHub Actions runs everything against a MongoDB 7 service container, then builds the client, on every push.
 
 ## Deploy (Render, free)
 

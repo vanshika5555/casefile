@@ -17,6 +17,7 @@ const limiter = rateLimit({
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   message: { ok: false, error: 'Too many attempts. Wait a few minutes.' },
+  skip: () => process.env.NODE_ENV === 'test',
 });
 
 const registerSchema = z.object({
