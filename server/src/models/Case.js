@@ -19,6 +19,10 @@ const caseSchema = new mongoose.Schema(
     difficulty: { type: String, enum: ['easy', 'normal', 'nightmare'], default: 'normal' },
     hints: { type: [{ _id: false, level: Number, kind: String, text: String, at: Date }], default: [] },
     pinned: { type: [String], default: [] },
+    // squad mode: friends who joined with the invite code, and their votes
+    members: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], default: [], index: true },
+    squadCode: { type: String, default: null },
+    votes: { type: mongoose.Schema.Types.Mixed, default: {} }, // userId → suspectId
     accusation: {
       suspectId: String,
       evidence: [String],
@@ -35,6 +39,7 @@ caseSchema.index({ owner: 1, createdAt: -1 });
 // one attempt per player per day
 caseSchema.index({ owner: 1, daily: 1 }, { unique: true, partialFilterExpression: { daily: { $type: 'string' } } });
 caseSchema.index({ daily: 1, status: 1 });
+caseSchema.index({ squadCode: 1 }, { unique: true, partialFilterExpression: { squadCode: { $type: 'string' } } });
 
 import { publicLock } from '../services/locks.js';
 import { difficultyOf, MAX_HINTS, HINT_COST } from '../services/difficulty.js';
@@ -84,6 +89,8 @@ export function toPublicCase(doc, file) {
     clueCount: f.clues.length,
     clues: f.clues.filter((c) => searched.includes(c.roomId)).map((c) => visibleClue(doc, c)),
     pinned: doc.pinned || [],
+    squad: (doc.members || []).length > 0 || !!doc.squadCode,
+    votes: doc.votes || {},
   };
   // once the case is closed, the truth is earned
   if (doc.status !== 'open' && doc.accusation?.suspectId) pub.reveal = buildReveal(doc, f);

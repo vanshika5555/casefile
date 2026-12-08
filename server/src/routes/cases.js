@@ -6,6 +6,7 @@ import { earned, achievementById } from '../services/achievements.js';
 import { scoreAccusation } from '../services/scoring.js';
 import { DIFFICULTIES, DIFFICULTY_IDS, difficultyOf, MAX_HINTS, HINT_COST } from '../services/difficulty.js';
 import { nextHint } from '../services/hints.js';
+import { emitCase } from '../lib/realtime.js';
 import { User } from '../models/User.js';
 import { requireAuth, requireDb } from '../middleware/auth.js';
 import { generateCase } from '../services/caseGenerator.js';
@@ -45,7 +46,8 @@ router.post('/', validate(createSchema), async (req, res) => {
 });
 
 router.get('/', async (req, res) => {
-  const docs = await Case.find({ owner: req.auth.userId }).sort({ createdAt: -1 }).limit(50).select('+file').lean();
+  const me = req.auth.userId;
+  const docs = await Case.find({ $or: [{ owner: me }, { members: me }] }).sort({ createdAt: -1 }).limit(50).select('+file').lean();
   res.json({
     ok: true,
     cases: docs.map((d) => ({
@@ -56,6 +58,8 @@ router.get('/', async (req, res) => {
       source: d.source,
       daily: d.daily || null,
       difficulty: d.difficulty || 'normal',
+      squad: (d.members || []).length > 0,
+      host: String(d.owner) === me,
       createdAt: d.createdAt,
       victim: { name: d.file.victim.name, portraitId: d.file.victim.portraitId },
       setting: d.file.setting,
@@ -65,8 +69,10 @@ router.get('/', async (req, res) => {
 
 async function loadCase(req) {
   if (!mongoose.isValidObjectId(req.params.id)) throw notFound('No such case');
-  const doc = await Case.findOne({ _id: req.params.id, owner: req.auth.userId }).select('+file +locks');
+  const me = req.auth.userId;
+  const doc = await Case.findOne({ _id: req.params.id, $or: [{ owner: me }, { members: me }] }).select('+file +locks');
   if (!doc) throw notFound('No such case');
+  doc.isHost = String(doc.owner) === me;
   // cases created before puzzles existed get their locks on first open
   if (!doc.locks) {
     doc.locks = generateLocks(doc.daily ? `daily-${doc.daily}` : doc._id, doc.file, difficultyOf(doc).lockDelta);
@@ -87,6 +93,9 @@ router.get('/:id', async (req, res) => {
     return { ...s, interrogation: { asked, questionsLeft: Math.max(0, difficultyOf(doc).questions - asked), stress, mood: moodFor(stress) } };
   });
   pub.notes = its.flatMap((it) => notesFor(doc.file, it));
+  pub.isHost = doc.isHost;
+  pub.squadCode = doc.isHost ? doc.squadCode : null;
+  pub.squadMembers = await squadMembers(doc);
   res.json({ ok: true, case: pub });
 });
 
@@ -116,7 +125,8 @@ router.post('/:id/suspects/:sid/ask', validate(askSchema), async (req, res) => {
   if (asking.has(key)) throw new HttpError(429, 'Let them answer first.');
   asking.add(key);
   try {
-    const result = await ask({ caseDoc: doc, owner: req.auth.userId, suspect, question: req.body.question, limit: difficultyOf(doc).questions });
+    const result = await ask({ caseDoc: doc, owner: doc.owner, suspect, question: req.body.question, limit: difficultyOf(doc).questions, by: req.auth.username });
+    emitCase(doc._id, 'ask', { by: req.auth.username, suspectId: suspect.id, suspect: suspect.name });
     res.json({ ok: true, interrogation: { ...result, suspectId: suspect.id } });
   } finally {
     asking.delete(key);
@@ -138,6 +148,7 @@ router.post('/:id/rooms/:roomId/search', async (req, res) => {
   if (firstTime) await Case.updateOne({ _id: doc._id }, { $addToSet: { searchedRooms: roomId } });
   if (firstTime) doc.searchedRooms.push(roomId);
   const found = doc.file.clues.filter((c) => c.roomId === roomId).map((c) => visibleClue(doc, c));
+  if (firstTime) emitCase(doc._id, 'search', { by: req.auth.username, roomId, found: found.length });
   res.json({ ok: true, roomId, firstTime, clues: found });
 });
 
@@ -148,6 +159,7 @@ router.put('/:id/board', validate(boardSchema), async (req, res) => {
   const pinned = [...new Set(req.body.pinned)].filter((id) => visible.has(id));
   // atomic set — rapid pin/unpin clicks can't conflict
   await Case.updateOne({ _id: doc._id }, { $set: { pinned } });
+  emitCase(doc._id, 'pin', { by: req.auth.username, pinned });
   res.json({ ok: true, pinned });
 });
 
@@ -159,6 +171,7 @@ const accuseSchema = z.object({
 router.post('/:id/accuse', validate(accuseSchema), async (req, res) => {
   const doc = await loadCase(req);
   if (doc.status !== 'open') throw new HttpError(409, 'You have already made your accusation.');
+  if (!doc.isHost) throw new HttpError(403, 'Only the host can name the killer. Cast your vote instead.');
   const { suspectId, evidence } = req.body;
   if (!doc.file.suspects.some((s) => s.id === suspectId)) throw notFound('No such suspect');
   const visible = usableClueIds(doc);
@@ -185,47 +198,26 @@ router.post('/:id/accuse', validate(accuseSchema), async (req, res) => {
   doc.accusation = accusation;
   const updated = doc;
 
-  const user = await User.findById(req.auth.userId);
+  const killer = doc.file.truth.killerId;
+  const citedClues = cited.map((id) => doc.file.clues.find((c) => c.id === id)).filter(Boolean);
+  const ctx = {
+    correct: result.correct,
+    score: result.score,
+    strongEvidence: citedClues.filter((c) => c.pointsTo === killer && !c.redHerring).length,
+    herrings: citedClues.filter((c) => c.redHerring).length,
+    skipped: via.filter((v) => v === 'skipped').length,
+    questionsAsked,
+    minutesTaken: (Date.now() - new Date(doc.createdAt).getTime()) / 60000,
+    daily: !!doc.daily,
+  };
+  // every detective in the squad shares the result
+  const team = [String(doc.owner), ...(doc.members || []).map(String)];
   let newAchievements = [];
-  if (user) {
-    const st = user.stats;
-    if (result.correct) {
-      st.casesSolved += 1;
-      st.currentStreak = (st.currentStreak || 0) + 1;
-      st.bestStreak = Math.max(st.bestStreak || 0, st.currentStreak);
-      st.totalScore = (st.totalScore || 0) + result.score;
-    } else {
-      st.wrongAccusations += 1;
-      st.currentStreak = 0;
-    }
-    if (doc.daily) {
-      const prev = new Date(`${doc.daily}T12:00:00Z`);
-      prev.setUTCDate(prev.getUTCDate() - 1);
-      const yesterday = prev.toISOString().slice(0, 10);
-      if (result.correct) {
-        st.dailySolved = (st.dailySolved || 0) + 1;
-        st.dailyStreak = st.lastDailyDate === yesterday ? (st.dailyStreak || 0) + 1 : 1;
-      } else {
-        st.dailyStreak = 0;
-      }
-      st.lastDailyDate = doc.daily;
-    }
-
-    const killer = doc.file.truth.killerId;
-    const citedClues = cited.map((id) => doc.file.clues.find((c) => c.id === id)).filter(Boolean);
-    newAchievements = earned(user, {
-      correct: result.correct,
-      score: result.score,
-      strongEvidence: citedClues.filter((c) => c.pointsTo === killer && !c.redHerring).length,
-      herrings: citedClues.filter((c) => c.redHerring).length,
-      skipped: via.filter((v) => v === 'skipped').length,
-      questionsAsked,
-      minutesTaken: (Date.now() - new Date(doc.createdAt).getTime()) / 60000,
-      daily: !!doc.daily,
-    });
-    newAchievements.forEach((id) => user.achievements.push({ id, at: new Date() }));
-    await user.save();
+  for (const uid of team) {
+    const gained = await creditDetective(uid, doc, result, ctx);
+    if (uid === req.auth.userId) newAchievements = gained;
   }
+  emitCase(doc._id, 'closed', { by: req.auth.username, correct: result.correct });
 
   res.json({
     ok: true,
@@ -233,6 +225,96 @@ router.post('/:id/accuse', validate(accuseSchema), async (req, res) => {
     reveal: buildReveal(updated, updated.file),
     newAchievements: newAchievements.map(achievementById),
   });
+});
+
+
+/** apply an accusation result to one detective's stats and achievements */
+async function creditDetective(userId, doc, result, ctx) {
+  const user = await User.findById(userId);
+  if (!user) return [];
+  const st = user.stats;
+  if (result.correct) {
+    st.casesSolved += 1;
+    st.currentStreak = (st.currentStreak || 0) + 1;
+    st.bestStreak = Math.max(st.bestStreak || 0, st.currentStreak);
+    st.totalScore = (st.totalScore || 0) + result.score;
+  } else {
+    st.wrongAccusations += 1;
+    st.currentStreak = 0;
+  }
+  if (doc.daily) {
+    const prev = new Date(`${doc.daily}T12:00:00Z`);
+    prev.setUTCDate(prev.getUTCDate() - 1);
+    const yesterday = prev.toISOString().slice(0, 10);
+    if (result.correct) {
+      st.dailySolved = (st.dailySolved || 0) + 1;
+      st.dailyStreak = st.lastDailyDate === yesterday ? (st.dailyStreak || 0) + 1 : 1;
+    } else {
+      st.dailyStreak = 0;
+    }
+    st.lastDailyDate = doc.daily;
+  }
+  const gained = earned(user, ctx);
+  gained.forEach((id) => user.achievements.push({ id, at: new Date() }));
+  await user.save();
+  return gained;
+}
+
+async function squadMembers(doc) {
+  const ids = [doc.owner, ...(doc.members || [])];
+  const users = await User.find({ _id: { $in: ids } }).select('username displayName avatar').lean();
+  return ids
+    .map((id) => users.find((u) => String(u._id) === String(id)))
+    .filter(Boolean)
+    .map((u) => ({ id: String(u._id), username: u.username, displayName: u.displayName, avatar: u.avatar, host: String(u._id) === String(doc.owner) }));
+}
+
+// ── squad mode ───────────────────────────────────────────────
+export const SQUAD_MAX = 4;
+const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const newCode = () => Array.from({ length: 6 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
+
+router.post('/:id/squad', async (req, res) => {
+  const doc = await loadCase(req);
+  if (!doc.isHost) throw new HttpError(403, 'Only the host can invite.');
+  if (doc.daily) throw new HttpError(400, "Tonight's case is a solo case. Open a private case to play with friends.");
+  if (doc.status !== 'open') throw new HttpError(409, 'This case is closed.');
+  if (doc.squadCode) return res.json({ ok: true, code: doc.squadCode });
+  for (let i = 0; i < 5; i++) {
+    const code = newCode();
+    try {
+      const { modifiedCount } = await Case.updateOne({ _id: doc._id, squadCode: null }, { $set: { squadCode: code } });
+      if (modifiedCount) return res.json({ ok: true, code });
+      const fresh = await Case.findById(doc._id).select('squadCode').lean();
+      return res.json({ ok: true, code: fresh.squadCode });
+    } catch (err) {
+      if (err.code !== 11000) throw err; // code collision: try another
+    }
+  }
+  throw new HttpError(500, 'Could not make an invite code. Try again.');
+});
+
+const voteSchema = z.object({ suspectId: z.string().max(10).nullable() });
+router.post('/:id/vote', validate(voteSchema), async (req, res) => {
+  const doc = await loadCase(req);
+  if (doc.status !== 'open') throw new HttpError(409, 'This case is closed.');
+  const { suspectId } = req.body;
+  if (suspectId && !doc.file.suspects.some((s) => s.id === suspectId)) throw notFound('No such suspect');
+  const key = `votes.${req.auth.userId}`;
+  await Case.updateOne({ _id: doc._id }, suspectId ? { $set: { [key]: suspectId } } : { $unset: { [key]: '' } });
+  const votes = { ...(doc.votes || {}) };
+  if (suspectId) votes[req.auth.userId] = suspectId;
+  else delete votes[req.auth.userId];
+  emitCase(doc._id, 'vote', { by: req.auth.username, votes });
+  res.json({ ok: true, votes });
+});
+
+router.post('/:id/squad/leave', async (req, res) => {
+  const doc = await loadCase(req);
+  if (doc.isHost) throw new HttpError(400, 'The host cannot leave their own case.');
+  await Case.updateOne({ _id: doc._id }, { $pull: { members: doc.members.find((m) => String(m) === req.auth.userId) }, $unset: { [`votes.${req.auth.userId}`]: '' } });
+  emitCase(doc._id, 'leave', { by: req.auth.username });
+  res.json({ ok: true });
 });
 
 // ── hunches ──────────────────────────────────────────────────
@@ -246,6 +328,7 @@ router.post('/:id/hint', async (req, res) => {
   // atomic: the hint lands only if nobody else added one in between
   const { modifiedCount } = await Case.updateOne({ _id: doc._id, status: 'open', hints: { $size: used } }, { $push: { hints: hint } });
   if (!modifiedCount) throw new HttpError(409, 'Take a breath. One hunch at a time.');
+  emitCase(doc._id, 'hint', { by: req.auth.username });
   res.json({ ok: true, hint: { level: hint.level, text: hint.text }, hintsLeft: MAX_HINTS - used - 1, cost: HINT_COST });
 });
 
@@ -277,5 +360,6 @@ router.post('/:id/clues/:clueId/unlock', validate(unlockSchema), async (req, res
   if (via === 'solved') await User.updateOne({ _id: req.auth.userId }, { $inc: { 'stats.puzzlesSolved': 1 } });
   doc.unlocked[clue.id] = via;
   attempts.delete(key);
+  emitCase(doc._id, 'unlock', { by: req.auth.username, clueId: clue.id, via });
   res.json({ ok: true, solved: true, via, clue: visibleClue(doc, clue) });
 });

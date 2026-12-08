@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Portrait from './Portrait.jsx';
 
 export default function AccuseModal({ c, onCancel, onAccuse, busy, error }) {
-  const [suspectId, setSuspectId] = useState(null);
+  const [suspectId, setSuspectId] = useState(c.majority || null);
   const [evidence, setEvidence] = useState(() => c.pinned.slice(0, 3));
   const [step, setStep] = useState(1);
   const suspect = c.suspects.find((s) => s.id === suspectId);

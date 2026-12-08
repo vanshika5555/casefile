@@ -82,6 +82,13 @@ Locks are generated deterministically from the case id (seeded RNG), only seeds 
 
 Hunches (`services/hints.js`) cost −100 each, three per case, escalating: rule out an innocent → where the case-breaking evidence is → expose a red herring. They are computed from the live case state and never name the killer. The daily case is always Normal.
 
+## Squad mode (multiplayer)
+
+- The host invites up to 3 friends with a 6-character code or link (`POST /api/cases/:id/squad`, `POST /api/squads/join`). Joining is atomic and capped.
+- Members get the same access as the owner (`$or: [{owner}, {members}]`), so every existing route (search, puzzles, interrogation, hunches) is shared with no duplication.
+- Every change emits a `case:event` to the Socket.io room `case:<id>`; sockets authenticate with the access token in the handshake, and joining a room is checked against the case. Clients show presence, an activity feed, and refetch.
+- Members vote; only the host can accuse (403 otherwise). The result is credited to every detective in the squad. Daily cases stay solo.
+
 ## Daily case and leaderboards
 
 - One AI case is generated per calendar day (`DAILY_TZ`, default Asia/Kolkata) and stored in `dailycases`. Generation is deduped in-process and tolerant of duplicate-key races.
@@ -141,7 +148,7 @@ casefile/
 - [x] **Phase 5**: daily case (same case and puzzles for everyone), nightly and all-time leaderboards, 12 achievements
 - [x] **Phase 5.5**: Easy / Normal / Nightmare difficulty, 3 escalating hunches per case
 - [x] **Phase 7**: suspect voices (Web Speech synthesis, mood-driven delivery), ask questions out loud (speech recognition), narrated briefing
-- [ ] **Phase 6**: multiplayer rooms (Socket.io + Redis), voting
+- [x] **Phase 6**: squad mode: invite codes, shared live case over Socket.io (presence, activity feed, live interrogations), squad vote, host accuses, everyone shares the score
 - [x] **Deploy**: single-service Render blueprint
 - [x] **Phase 8**: installable app (PWA): manifest, service worker, offline shell, phone tab bar, install prompt
 - [ ] **Phase 9**: native wrapper (Capacitor) for the Play Store

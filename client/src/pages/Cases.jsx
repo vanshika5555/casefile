@@ -7,6 +7,7 @@ import GeneratingOverlay from '../components/case/GeneratingOverlay.jsx';
 import useOpenCase from '../components/case/useOpenCase.js';
 import DifficultyPicker, { DIFFS } from '../components/case/DifficultyPicker.jsx';
 import TonightCard from '../components/meta/TonightCard.jsx';
+import JoinCode from '../components/squad/JoinCode.jsx';
 
 const STATUS = {
   open: { label: 'Open', cls: 'border-brass text-brass' },
@@ -57,7 +58,10 @@ export default function Cases() {
         <div className="mt-10">
           <TonightCard />
         </div>
-        <div className="mt-14 font-type text-xs uppercase tracking-[0.3em] text-smoke">Your private cases</div>
+        <div className="mt-14 flex flex-wrap items-center justify-between gap-4">
+          <div className="font-type text-xs uppercase tracking-[0.3em] text-smoke">Your private cases</div>
+          <JoinCode />
+        </div>
         {loadError && <p className="mt-4 font-type text-sm text-blood-bright">{loadError}</p>}
 
         {cases === null && !loadError && <p className="mt-6 font-type text-xs uppercase tracking-[0.35em] text-smoke flicker">Pulling the files…</p>}
@@ -88,6 +92,7 @@ export default function Cases() {
                   </p>
                   <div className="mt-3 flex items-center gap-2">
                     <span className={`rounded-sm border px-2 py-0.5 font-type text-[10px] uppercase tracking-[0.2em] ${STATUS[c.status].cls}`}>{STATUS[c.status].label}</span>
+                    {c.squad && <span className="rounded-sm border border-emerald-500/60 px-2 py-0.5 font-type text-[10px] uppercase tracking-[0.2em] text-emerald-400">{c.host ? 'Squad · host' : 'Squad'}</span>}
                     {c.difficulty && c.difficulty !== 'normal' && <span className={`rounded-sm border px-2 py-0.5 font-type text-[10px] uppercase tracking-[0.2em] ${DIFFS[c.difficulty].cls}`}>{DIFFS[c.difficulty].label}</span>}
                     <span className="font-type text-[10px] text-smoke">{fmt(c.createdAt)}</span>
                   </div>

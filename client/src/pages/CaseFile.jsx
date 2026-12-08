@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { api } from '../lib/api.js';
 import { roomUrl, ROOM_NAMES } from '../lib/assets.js';
@@ -15,6 +15,23 @@ import PuzzleModal from '../components/puzzles/PuzzleModal.jsx';
 import Hunches from '../components/case/Hunches.jsx';
 import { DIFFS } from '../components/case/DifficultyPicker.jsx';
 import { canSpeak, speak, stopSpeaking } from '../lib/voice.js';
+import useSquadRoom from '../components/squad/useSquadRoom.js';
+import SquadBar from '../components/squad/SquadBar.jsx';
+import VotePanel, { majorityOf } from '../components/squad/VotePanel.jsx';
+
+const ROOM_TEXT = { study: 'the study', hallway: 'the hallway', kitchen: 'the kitchen', library: 'the library', garden: 'the garden', cellar: 'the cellar' };
+function feedText(e) {
+  switch (e.type) {
+    case 'search': return `${e.by} searched ${ROOM_TEXT[e.roomId] || e.roomId}`;
+    case 'unlock': return `${e.by} ${e.via === 'skipped' ? 'forced open' : 'cracked'} exhibit ${e.clueId?.toUpperCase()}`;
+    case 'hint': return `${e.by} played a hunch`;
+    case 'ask': return `${e.by} is questioning ${e.suspect}`;
+    case 'vote': return `${e.by} cast a vote`;
+    case 'join': return `${e.by} joined the squad`;
+    case 'leave': return `${e.by} left the squad`;
+    default: return null;
+  }
+}
 import { useAuth } from '../context/AuthContext.jsx';
 
 function ReadAloud({ text }) {
@@ -90,7 +107,8 @@ export default function CaseFile() {
   const [accuseBusy, setAccuseBusy] = useState(false);
   const [accuseError, setAccuseError] = useState('');
   const navigate = useNavigate();
-  const { refreshUser } = useAuth();
+  const { refreshUser, user: me } = useAuth();
+  const [feed, setFeed] = useState([]);
 
   const searchRoom = useCallback(
     async (roomId) => {
@@ -146,6 +164,29 @@ export default function CaseFile() {
       .catch((err) => setError(err.message));
   }, [id]);
 
+  // squad mode: someone else changed the case → pull the fresh state
+  const reloadTimer = useRef(null);
+  const online = useSquadRoom(c?.squad || c?.squadCode ? id : null, (e) => {
+    if (e.type === 'closed') return navigate(`/case/${id}/reveal`);
+    if (e.by === me?.username) return;
+    if (e.type === 'vote') setC((prev) => (prev ? { ...prev, votes: e.votes } : prev));
+    else {
+      clearTimeout(reloadTimer.current);
+      reloadTimer.current = setTimeout(() => api(`/cases/${id}`).then((d) => setC(d.case)).catch(() => {}), 250);
+    }
+    const text = feedText(e);
+    if (text) {
+      const key = `${e.at}-${Math.random()}`;
+      setFeed((f) => [...f.slice(-3), { key, text }]);
+      setTimeout(() => setFeed((f) => f.filter((x) => x.key !== key)), 4000);
+    }
+  });
+
+  const leaveSquad = async () => {
+    await api(`/cases/${id}/squad/leave`, { method: 'POST' }).catch(() => {});
+    navigate('/cases');
+  };
+
   if (error)
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-5 px-6 text-center">
@@ -184,6 +225,7 @@ export default function CaseFile() {
         <p className="mt-4 font-type text-xs uppercase tracking-[0.25em] text-smoke">
           {c.setting.name} · {c.setting.era} · {c.setting.occasion} · {c.setting.weather}
         </p>
+        <SquadBar c={c} setC={setC} online={online} onLeave={leaveSquad} />
       </section>
 
       {closed && (
@@ -283,6 +325,7 @@ export default function CaseFile() {
             )}
           </div>
           <div className="space-y-6">
+            {c.squad && <VotePanel c={c} setC={setC} />}
             <Hunches c={c} setC={setC} closed={closed} />
             <Notebook notes={c.notes} suspects={c.suspects} title="Notebook" empty="Empty. Everything a suspect lets slip is written here automatically." />
           </div>
@@ -332,6 +375,9 @@ export default function CaseFile() {
             <span className="hidden font-type text-xs uppercase tracking-[0.25em] text-smoke sm:inline">
               {unlockedClues.length} of {c.clueCount} exhibits{lockedClues.length ? ` · ${lockedClues.length} locked` : ''} · {c.notes?.length || 0} notes
             </span>
+            {!c.isHost ? (
+              <span className="ml-auto font-type text-[11px] uppercase tracking-[0.25em] text-smoke">Vote on the board. The host names the killer.</span>
+            ) : (
             <button
               onClick={() => setAccusing(true)}
               disabled={!unlockedClues.length}
@@ -340,6 +386,7 @@ export default function CaseFile() {
             >
               Name the killer
             </button>
+            )}
           </div>
         </div>
       )}
@@ -348,7 +395,16 @@ export default function CaseFile() {
         <SearchModal key={search.roomId} roomId={search.roomId} clues={search.clues} firstTime={search.firstTime} onClose={() => setSearch(null)} onSolve={setPuzzle} />
       )}
       {puzzle && <PuzzleModal caseId={c.id} clue={puzzle} onUnlocked={onUnlocked} onClose={() => setPuzzle(null)} />}
-      {accusing && <AccuseModal c={c} busy={accuseBusy} error={accuseError} onCancel={() => setAccusing(false)} onAccuse={accuse} />}
+      {feed.length > 0 && (
+        <div className="pointer-events-none fixed right-4 top-20 z-[60] flex flex-col items-end gap-2" aria-live="polite">
+          {feed.map((f) => (
+            <div key={f.key} className="animate-[fadein_0.4s_ease] rounded-sm border border-ash bg-ink/95 px-4 py-2 font-type text-xs text-paper shadow-xl">
+              <span className="mr-2 inline-block h-2 w-2 rounded-full bg-emerald-400" />{f.text}
+            </div>
+          ))}
+        </div>
+      )}
+      {accusing && <AccuseModal c={{ ...c, majority: majorityOf(c.votes) }} busy={accuseBusy} error={accuseError} onCancel={() => setAccusing(false)} onAccuse={accuse} />}
     </main>
   );
 }

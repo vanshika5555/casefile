@@ -7,6 +7,8 @@ import Composure from '../components/case/Composure.jsx';
 import Notebook from '../components/case/Notebook.jsx';
 import { Loading } from '../components/auth/RequireAuth.jsx';
 import { canListen, canSpeak, listen, speak, stopSpeaking, useVoicesOn } from '../lib/voice.js';
+import useSquadRoom from '../components/squad/useSquadRoom.js';
+import { useAuth } from '../context/AuthContext.jsx';
 
 /** *actions* in italics, speech as-is */
 function Speech({ text }) {
@@ -65,6 +67,16 @@ export default function Interrogation() {
   const recRef = useRef(null);
   const [listening, setListening] = useState(false);
   const [voicesOn, setVoicesOn] = useVoicesOn();
+  const { user: me } = useAuth();
+
+  // squad: a teammate asked this suspect something → show it live
+  useSquadRoom(c?.squad ? id : null, (e) => {
+    if (e.type !== 'ask' || e.suspectId !== sid || e.by === me?.username) return;
+    api(`/cases/${id}/suspects/${sid}`).then((d) => {
+      setIt(d.interrogation);
+      setFresh(d.interrogation.messages.length - 1);
+    }).catch(() => {});
+  });
 
   useEffect(() => () => {
     stopSpeaking();
@@ -213,7 +225,7 @@ export default function Interrogation() {
             {it.messages.map((m, i) =>
               m.role === 'detective' ? (
                 <div key={i} className="ml-auto max-w-[85%] text-right">
-                  <div className="font-type text-[10px] uppercase tracking-[0.3em] text-blood-bright">You</div>
+                  <div className="font-type text-[10px] uppercase tracking-[0.3em] text-blood-bright">{m.by && m.by !== me?.username ? m.by : 'You'}</div>
                   <p className="mt-1 inline-block rounded-sm bg-ash/70 px-3 py-2 text-left font-type text-sm text-paper">{m.text}</p>
                 </div>
               ) : (

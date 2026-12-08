@@ -9,6 +9,7 @@ import Interrogation from './pages/Interrogation.jsx';
 import Reveal from './pages/Reveal.jsx';
 import Leaderboard from './pages/Leaderboard.jsx';
 import OfflineBanner from './components/OfflineBanner.jsx';
+import JoinSquad from './pages/JoinSquad.jsx';
 import NotFound from './pages/NotFound.jsx';
 import RequireAuth from './components/auth/RequireAuth.jsx';
 
@@ -65,6 +66,14 @@ export default function App() {
           element={
             <RequireAuth>
               <Leaderboard />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/join/:code"
+          element={
+            <RequireAuth>
+              <JoinSquad />
             </RequireAuth>
           }
         />

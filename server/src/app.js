@@ -13,6 +13,7 @@ import usersRouter from './routes/users.js';
 import casesRouter from './routes/cases.js';
 import dailyRouter from './routes/daily.js';
 import leaderboardRouter from './routes/leaderboard.js';
+import squadsRouter from './routes/squads.js';
 import { notFound, errorHandler } from './middleware/error.js';
 
 export function createApp() {
@@ -45,6 +46,7 @@ export function createApp() {
   app.use('/api/cases', casesRouter);
   app.use('/api/daily', dailyRouter);
   app.use('/api/leaderboard', leaderboardRouter);
+  app.use('/api/squads', squadsRouter);
 
   // production: the same server delivers the built React app (one origin → simple, secure cookies)
   const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');

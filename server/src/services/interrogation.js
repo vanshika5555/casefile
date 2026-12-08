@@ -51,7 +51,7 @@ export function publicInterrogation(file, it, limit = env.QUESTIONS_PER_SUSPECT)
   const stress = it?.stress ?? 10;
   return {
     suspectId: it?.suspectId,
-    messages: (it?.messages || []).map((m) => ({ role: m.role, text: m.text, mood: m.mood, at: m.createdAt })),
+    messages: (it?.messages || []).map((m) => ({ role: m.role, text: m.text, mood: m.mood, by: m.by || null, at: m.createdAt })),
     stress,
     mood: moodFor(stress),
     questionsLeft: Math.max(0, limit - asked),
@@ -59,7 +59,7 @@ export function publicInterrogation(file, it, limit = env.QUESTIONS_PER_SUSPECT)
   };
 }
 
-export async function ask({ caseDoc, owner, suspect, question, limit = env.QUESTIONS_PER_SUSPECT }) {
+export async function ask({ caseDoc, owner, suspect, question, limit = env.QUESTIONS_PER_SUSPECT, by = null }) {
   const file = caseDoc.file;
   let it = await Interrogation.findOne({ case: caseDoc._id, suspectId: suspect.id });
   if (!it) it = new Interrogation({ case: caseDoc._id, owner, suspectId: suspect.id, messages: [{ role: 'suspect', text: suspect.opening, mood: 'calm' }] });
@@ -95,7 +95,7 @@ export async function ask({ caseDoc, owner, suspect, question, limit = env.QUEST
   const validLies = [...new Set(out.brokenLies)].filter((i) => i >= 0 && i < suspect.lies.length && !it.brokenLies.includes(i));
 
   const before = notesFor(file, it).length;
-  it.messages.push({ role: 'detective', text: question }, { role: 'suspect', text: out.reply, mood });
+  it.messages.push({ role: 'detective', text: question, by }, { role: 'suspect', text: out.reply, mood });
   it.stress = stress;
   it.revealedKnows.push(...validKnows);
   it.brokenLies.push(...validLies);

@@ -5,6 +5,7 @@ let accessToken = null;
 let refreshing = null;
 let onAuthLost = () => {};
 
+export const getAccessToken = () => accessToken;
 export const setAccessToken = (t) => {
   accessToken = t;
 };

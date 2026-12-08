@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 const messageSchema = new mongoose.Schema(
   {
     role: { type: String, enum: ['detective', 'suspect'], required: true },
+    by: { type: String, default: null }, // which squad member asked
     text: { type: String, required: true, maxlength: 2000 },
     mood: { type: String, default: null },
   },
