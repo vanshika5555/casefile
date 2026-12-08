@@ -14,7 +14,32 @@ import LockedCard from '../components/puzzles/LockedCard.jsx';
 import PuzzleModal from '../components/puzzles/PuzzleModal.jsx';
 import Hunches from '../components/case/Hunches.jsx';
 import { DIFFS } from '../components/case/DifficultyPicker.jsx';
+import { canSpeak, speak, stopSpeaking } from '../lib/voice.js';
 import { useAuth } from '../context/AuthContext.jsx';
+
+function ReadAloud({ text }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => () => stopSpeaking(), []);
+  const toggle = () => {
+    if (on) {
+      stopSpeaking();
+      return setOn(false);
+    }
+    setOn(true);
+    speak(text, { narrator: true, force: true });
+    const poll = setInterval(() => {
+      if (!window.speechSynthesis.speaking) {
+        clearInterval(poll);
+        setOn(false);
+      }
+    }, 500);
+  };
+  return (
+    <button onClick={toggle} className="font-type text-[11px] uppercase tracking-[0.25em] text-smoke hover:text-paper">
+      {on ? '■ Stop' : '▶ Read it to me'}
+    </button>
+  );
+}
 
 function SectionLabel({ n, children }) {
   return (
@@ -202,7 +227,10 @@ export default function CaseFile() {
           </dl>
 
           <div className="mt-10">
-            <SectionLabel n="02">Briefing</SectionLabel>
+            <div className="flex items-center justify-between gap-4">
+              <SectionLabel n="02">Briefing</SectionLabel>
+              {canSpeak && <ReadAloud text={c.briefing} />}
+            </div>
             <div className="mt-3 space-y-4 font-type leading-relaxed text-paper">
               {c.briefing.split(/\n+/).map((p, i) => (
                 <p key={i}>{p}</p>

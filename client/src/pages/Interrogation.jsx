@@ -6,6 +6,7 @@ import Portrait from '../components/case/Portrait.jsx';
 import Composure from '../components/case/Composure.jsx';
 import Notebook from '../components/case/Notebook.jsx';
 import { Loading } from '../components/auth/RequireAuth.jsx';
+import { canListen, canSpeak, listen, speak, stopSpeaking, useVoicesOn } from '../lib/voice.js';
 
 /** *actions* in italics, speech as-is */
 function Speech({ text }) {
@@ -61,6 +62,14 @@ export default function Interrogation() {
   const [toast, setToast] = useState(null);
   const logRef = useRef(null);
   const inputRef = useRef(null);
+  const recRef = useRef(null);
+  const [listening, setListening] = useState(false);
+  const [voicesOn, setVoicesOn] = useVoicesOn();
+
+  useEffect(() => () => {
+    stopSpeaking();
+    recRef.current?.abort?.();
+  }, [sid]);
 
   useEffect(() => {
     setC(null);
@@ -118,6 +127,8 @@ export default function Interrogation() {
       const { interrogation } = await api(`/cases/${id}/suspects/${sid}/ask`, { method: 'POST', body: { question: q } });
       setIt(interrogation);
       setFresh(interrogation.messages.length - 1);
+      const sp = c.suspects.find((x) => x.id === sid);
+      speak(interrogation.messages.at(-1)?.text || '', { gender: sp?.gender, age: sp?.age, seed: sp?.id + c.id, mood: interrogation.mood });
       if (interrogation.newNotes?.length) {
         setC((prev) => ({ ...prev, notes: [...(prev.notes || []), ...interrogation.newNotes] }));
         setToast(interrogation.newNotes[0]);
@@ -188,7 +199,14 @@ export default function Interrogation() {
         <section className="flex min-h-[70dvh] flex-col rounded-sm border border-ash bg-soot/90 shadow-2xl">
           <header className="flex items-center justify-between border-b border-ash px-5 py-3 font-type text-[10px] uppercase tracking-[0.3em] text-smoke">
             <span>Interrogation · transcript</span>
-            <span className={it.questionsLeft <= 3 ? 'text-blood-bright' : ''}>{it.questionsLeft} questions left</span>
+            <span className="flex items-center gap-4">
+              {canSpeak && (
+                <button onClick={() => setVoicesOn(!voicesOn)} className={`tracking-[0.2em] hover:text-paper ${voicesOn ? 'text-paper-dim' : 'text-smoke/60 line-through'}`} aria-pressed={voicesOn}>
+                  Voices {voicesOn ? 'on' : 'off'}
+                </button>
+              )}
+              <span className={it.questionsLeft <= 3 ? 'text-blood-bright' : ''}>{it.questionsLeft} questions left</span>
+            </span>
           </header>
 
           <div ref={logRef} className="flex-1 space-y-5 overflow-y-auto px-5 py-6" style={{ maxHeight: '62dvh' }}>
@@ -200,7 +218,19 @@ export default function Interrogation() {
                 </div>
               ) : (
                 <div key={i} className="max-w-[90%]">
-                  <div className="font-type text-[10px] uppercase tracking-[0.3em] text-smoke">{first}</div>
+                  <div className="flex items-center gap-2 font-type text-[10px] uppercase tracking-[0.3em] text-smoke">
+                    {first}
+                    {canSpeak && (
+                      <button
+                        onClick={() => speak(m.text, { gender: s.gender, age: s.age, seed: s.id + c.id, mood: m.mood || it.mood, force: true })}
+                        className="text-smoke/70 hover:text-paper"
+                        aria-label="Hear this line"
+                        title="Hear this line"
+                      >
+                        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 9v6h4l5 4V5L8 9z" /><path d="M16 9a4 4 0 0 1 0 6" /></svg>
+                      </button>
+                    )}
+                  </div>
                   <p className="mt-1 font-display text-lg leading-relaxed text-paper sm:text-xl">
                     {i === fresh ? <Typed text={m.text} onTick={scrollDown} /> : <Speech text={m.text} />}
                   </p>
@@ -242,6 +272,27 @@ export default function Interrogation() {
                 }}
                 className="flex gap-2"
               >
+                {canListen && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (listening) return recRef.current?.stop();
+                      setAskError('');
+                      setListening(true);
+                      recRef.current = listen({
+                        onText: (t) => setQuestion(t),
+                        onFinal: (t) => send(t),
+                        onEnd: () => setListening(false),
+                      });
+                    }}
+                    disabled={asking}
+                    aria-label={listening ? 'Stop listening' : 'Ask out loud'}
+                    title={listening ? 'Stop listening' : 'Ask out loud'}
+                    className={`flex w-12 shrink-0 items-center justify-center rounded-sm border transition disabled:opacity-40 ${listening ? 'animate-pulse border-blood-bright bg-blood text-paper' : 'border-ash text-smoke hover:border-blood-bright hover:text-paper'}`}
+                  >
+                    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+                  </button>
+                )}
                 <textarea
                   ref={inputRef}
                   rows={1}
@@ -254,7 +305,7 @@ export default function Interrogation() {
                       send();
                     }
                   }}
-                  placeholder={`Ask ${first} something…`}
+                  placeholder={listening ? 'Listening…' : `Ask ${first} something…`}
                   className="min-h-[46px] flex-1 resize-none rounded-sm border border-ash bg-ink/80 px-3.5 py-3 font-type text-sm text-paper outline-none placeholder:text-smoke/60 focus:border-blood-bright"
                 />
                 <button

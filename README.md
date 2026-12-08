@@ -140,7 +140,7 @@ casefile/
 - [x] **Phase 4.5**: 10 puzzle locks: combination lock, cipher wheel, fingerprint match, sliding photo, flashlight hunt, fuse box, memory pairs, morse tapping, music box, torn letter
 - [x] **Phase 5**: daily case (same case and puzzles for everyone), nightly and all-time leaderboards, 12 achievements
 - [x] **Phase 5.5**: Easy / Normal / Nightmare difficulty, 3 escalating hunches per case
-- [ ] **Phase 7**: AI voices
+- [x] **Phase 7**: suspect voices (Web Speech synthesis, mood-driven delivery), ask questions out loud (speech recognition), narrated briefing
 - [ ] **Phase 6**: multiplayer rooms (Socket.io + Redis), voting
 - [x] **Deploy**: single-service Render blueprint
 - [x] **Phase 8**: installable app (PWA): manifest, service worker, offline shell, phone tab bar, install prompt
