@@ -4,6 +4,7 @@ import { User, AVATAR_VARIANTS, AVATAR_TINTS } from '../models/User.js';
 import { validate } from '../middleware/validate.js';
 import { requireAuth, requireDb } from '../middleware/auth.js';
 import { notFound } from '../lib/httpError.js';
+import { ACHIEVEMENTS } from '../services/achievements.js';
 
 const router = Router();
 router.use(requireDb);
@@ -23,6 +24,8 @@ router.patch('/me', requireAuth, validate(updateSchema), async (req, res) => {
   await user.save();
   res.json({ ok: true, user: user.toJSON() });
 });
+
+router.get('/achievements/catalog', (_req, res) => res.json({ ok: true, achievements: ACHIEVEMENTS }));
 
 router.get('/:username', async (req, res) => {
   const user = await User.findOne({ username: String(req.params.username).toLowerCase() });

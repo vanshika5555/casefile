@@ -20,6 +20,7 @@ export const env = {
   CASES_PER_DAY: Number(process.env.CASES_PER_DAY) || 10,
   AI_TIMEOUT_MS: Number(process.env.AI_TIMEOUT_MS) || 90_000,
   QUESTIONS_PER_SUSPECT: Number(process.env.QUESTIONS_PER_SUSPECT) || 12,
+  DAILY_TZ: process.env.DAILY_TZ || 'Asia/Kolkata',
 
   JWT_ACCESS_SECRET: secret('JWT_ACCESS_SECRET'),
   JWT_REFRESH_SECRET: secret('JWT_REFRESH_SECRET'),

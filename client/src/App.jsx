@@ -7,6 +7,7 @@ import Cases from './pages/Cases.jsx';
 import CaseFile from './pages/CaseFile.jsx';
 import Interrogation from './pages/Interrogation.jsx';
 import Reveal from './pages/Reveal.jsx';
+import Leaderboard from './pages/Leaderboard.jsx';
 import NotFound from './pages/NotFound.jsx';
 import RequireAuth from './components/auth/RequireAuth.jsx';
 
@@ -54,6 +55,14 @@ export default function App() {
           element={
             <RequireAuth>
               <Reveal />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/leaderboard"
+          element={
+            <RequireAuth>
+              <Leaderboard />
             </RequireAuth>
           }
         />

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router';
+import { Link, Navigate, useLocation, useParams } from 'react-router';
 import { api } from '../lib/api.js';
 import AppHeader from '../components/AppHeader.jsx';
 import Portrait from '../components/case/Portrait.jsx';
@@ -7,6 +7,7 @@ import ClueCard from '../components/case/ClueCard.jsx';
 import GeneratingOverlay from '../components/case/GeneratingOverlay.jsx';
 import useOpenCase from '../components/case/useOpenCase.js';
 import { Loading } from '../components/auth/RequireAuth.jsx';
+import { Badge } from '../components/meta/Badges.jsx';
 
 function Verdict({ correct, accused, killer, onDone }) {
   // dramatic intro: the stamp slams, and if you were wrong the real killer flashes up
@@ -42,6 +43,16 @@ export default function Reveal() {
   const [error, setError] = useState('');
   const [intro, setIntro] = useState(true);
   const { openCase, generating, error: openError } = useOpenCase();
+  const location = useLocation();
+  const [unlocks] = useState(() => location.state?.newAchievements || []);
+  const [rank, setRank] = useState(null);
+
+  useEffect(() => {
+    if (!c?.daily) return;
+    api(`/leaderboard/daily?date=${c.daily}`)
+      .then((d) => setRank(d.me?.rank ? { rank: d.me.rank, total: d.total } : null))
+      .catch(() => {});
+  }, [c?.daily]);
 
   useEffect(() => {
     api(`/cases/${id}`)
@@ -88,6 +99,11 @@ export default function Reveal() {
                 <>You accused {accused.name}. <span className="italic text-blood-bright">It was {killer.name}.</span></>
               )}
             </h1>
+            {rank && (
+              <Link to="/leaderboard" className="mt-5 inline-flex items-center gap-3 rounded-sm border border-blood-bright/60 bg-blood/15 px-4 py-2 font-type text-xs uppercase tracking-[0.25em] text-paper hover:bg-blood/25">
+                Tonight’s rank <strong className="font-display text-xl normal-case tracking-normal text-blood-bright">#{rank.rank}</strong> of {rank.total} →
+              </Link>
+            )}
             <div className="mt-8 flex flex-wrap items-end gap-8">
               <div>
                 <div className="font-type text-[10px] uppercase tracking-[0.3em] text-smoke">Score</div>
@@ -105,6 +121,19 @@ export default function Reveal() {
           </div>
         </div>
       </section>
+
+      {unlocks.length > 0 && (
+        <section className="relative z-10 mx-auto mt-14 max-w-6xl px-6 sm:px-10">
+          <div className="font-type text-xs uppercase tracking-[0.35em] text-blood-bright">Achievement{unlocks.length > 1 ? 's' : ''} unlocked</div>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {unlocks.map((a, i) => (
+              <div key={a.id} className="animate-[fadein_0.7s_ease_both]" style={{ animationDelay: `${0.3 + i * 0.25}s` }}>
+                <Badge a={a} unlockedAt={new Date()} size="lg" />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* what happened */}
       <section className="relative z-10 mx-auto mt-20 max-w-6xl px-6 sm:px-10">

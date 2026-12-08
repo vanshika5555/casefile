@@ -103,9 +103,9 @@ export default function CaseFile() {
     setAccuseBusy(true);
     setAccuseError('');
     try {
-      await api(`/cases/${id}/accuse`, { method: 'POST', body });
+      const r = await api(`/cases/${id}/accuse`, { method: 'POST', body });
       refreshUser();
-      navigate(`/case/${id}/reveal`);
+      navigate(`/case/${id}/reveal`, { state: { newAchievements: r.newAchievements || [] } });
     } catch (err) {
       setAccuseError(err.message);
       setAccuseBusy(false);

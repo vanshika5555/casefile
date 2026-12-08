@@ -2,6 +2,7 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import { Case, toPublicCase, buildReveal, visibleClue, usableClueIds } from '../models/Case.js';
 import { generateLocks, checkAnswer } from '../services/locks.js';
+import { earned, achievementById } from '../services/achievements.js';
 import { scoreAccusation } from '../services/scoring.js';
 import { User } from '../models/User.js';
 import { requireAuth, requireDb } from '../middleware/auth.js';
@@ -23,7 +24,7 @@ router.post('/', async (req, res) => {
   if (inFlight.has(owner)) throw new HttpError(429, 'A case is already being written for you.');
 
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  const today = await Case.countDocuments({ owner, createdAt: { $gte: since } });
+  const today = await Case.countDocuments({ owner, createdAt: { $gte: since }, daily: null });
   if (today >= env.CASES_PER_DAY) throw new HttpError(429, `You've opened ${env.CASES_PER_DAY} cases today. The house needs rest — come back tomorrow.`);
 
   inFlight.add(owner);
@@ -48,6 +49,7 @@ router.get('/', async (req, res) => {
       title: d.title,
       status: d.status,
       source: d.source,
+      daily: d.daily || null,
       createdAt: d.createdAt,
       victim: { name: d.file.victim.name, portraitId: d.file.victim.portraitId },
       setting: d.file.setting,
@@ -61,7 +63,7 @@ async function loadCase(req) {
   if (!doc) throw notFound('No such case');
   // cases created before puzzles existed get their locks on first open
   if (!doc.locks) {
-    doc.locks = generateLocks(doc._id, doc.file);
+    doc.locks = generateLocks(doc.daily ? `daily-${doc.daily}` : doc._id, doc.file);
     await Case.updateOne({ _id: doc._id }, { $set: { locks: doc.locks } });
   }
   doc.unlocked ||= {};
@@ -177,6 +179,7 @@ router.post('/:id/accuse', validate(accuseSchema), async (req, res) => {
   const updated = doc;
 
   const user = await User.findById(req.auth.userId);
+  let newAchievements = [];
   if (user) {
     const st = user.stats;
     if (result.correct) {
@@ -188,10 +191,41 @@ router.post('/:id/accuse', validate(accuseSchema), async (req, res) => {
       st.wrongAccusations += 1;
       st.currentStreak = 0;
     }
+    if (doc.daily) {
+      const prev = new Date(`${doc.daily}T12:00:00Z`);
+      prev.setUTCDate(prev.getUTCDate() - 1);
+      const yesterday = prev.toISOString().slice(0, 10);
+      if (result.correct) {
+        st.dailySolved = (st.dailySolved || 0) + 1;
+        st.dailyStreak = st.lastDailyDate === yesterday ? (st.dailyStreak || 0) + 1 : 1;
+      } else {
+        st.dailyStreak = 0;
+      }
+      st.lastDailyDate = doc.daily;
+    }
+
+    const killer = doc.file.truth.killerId;
+    const citedClues = cited.map((id) => doc.file.clues.find((c) => c.id === id)).filter(Boolean);
+    newAchievements = earned(user, {
+      correct: result.correct,
+      score: result.score,
+      strongEvidence: citedClues.filter((c) => c.pointsTo === killer && !c.redHerring).length,
+      herrings: citedClues.filter((c) => c.redHerring).length,
+      skipped: via.filter((v) => v === 'skipped').length,
+      questionsAsked,
+      minutesTaken: (Date.now() - new Date(doc.createdAt).getTime()) / 60000,
+      daily: !!doc.daily,
+    });
+    newAchievements.forEach((id) => user.achievements.push({ id, at: new Date() }));
     await user.save();
   }
 
-  res.json({ ok: true, case: toPublicCase(updated), reveal: buildReveal(updated, updated.file) });
+  res.json({
+    ok: true,
+    case: toPublicCase(updated),
+    reveal: buildReveal(updated, updated.file),
+    newAchievements: newAchievements.map(achievementById),
+  });
 });
 
 // ── puzzles ──────────────────────────────────────────────────
@@ -219,6 +253,7 @@ router.post('/:id/clues/:clueId/unlock', validate(unlockSchema), async (req, res
   }
 
   await Case.updateOne({ _id: doc._id }, { $set: { [`unlocked.${clue.id}`]: via } });
+  if (via === 'solved') await User.updateOne({ _id: req.auth.userId }, { $inc: { 'stats.puzzlesSolved': 1 } });
   doc.unlocked[clue.id] = via;
   attempts.delete(key);
   res.json({ ok: true, solved: true, via, clue: visibleClue(doc, clue) });

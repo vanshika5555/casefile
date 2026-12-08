@@ -65,6 +65,13 @@ About half the evidence in every case is locked behind a mini-game:
 
 Locks are generated deterministically from the case id (seeded RNG), only seeds and answers are stored (≈250 bytes per lock), and the public view never contains an answer or a seed. Wrong answers are rate-limited (12 per minute per lock). Solving earns +40; giving up forces the lock open for −75.
 
+## Daily case and leaderboards
+
+- One AI case is generated per calendar day (`DAILY_TZ`, default Asia/Kolkata) and stored in `dailycases`. Generation is deduped in-process and tolerant of duplicate-key races.
+- Each player gets their own copy (`Case.daily = 'YYYY-MM-DD'`, unique per owner+day), so the existing investigate/accuse flow is reused unchanged. Puzzle locks are seeded from the date, so everyone faces the same puzzles.
+- One attempt per player. Ranking: score desc, then earliest accusation.
+- Achievements are computed on accusation (`services/achievements.js`) and returned with the result, so the reveal can show them.
+
 ## Auth design
 
 - **Access token**: short-lived JWT (15 min), kept in memory on the client and never in localStorage, sent as `Authorization: Bearer`.
@@ -114,8 +121,9 @@ casefile/
 - [x] **Phase 3**: interrogation room: in-character suspects, composure meter, auto-notebook
 - [x] **Phase 4**: room search, evidence board, accusation, reveal and scoring
 - [x] **Phase 4.5**: puzzle locks: combination lock, cipher wheel, fingerprint match, sliding photo, flashlight hunt
-- [ ] **Phase 5**: AI portraits and voices
+- [x] **Phase 5**: daily case (same case and puzzles for everyone), nightly and all-time leaderboards, 12 achievements
+- [ ] **Phase 5.5**: more puzzles, hints, difficulty levels
+- [ ] **Phase 7**: AI voices
 - [ ] **Phase 6**: multiplayer rooms (Socket.io + Redis), voting
-- [ ] **Phase 7**: leaderboards, ranks, daily case
 - [x] **Deploy**: single-service Render blueprint
 - [ ] **Phase 8**: mobile app (Expo)

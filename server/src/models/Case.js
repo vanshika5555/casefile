@@ -6,6 +6,7 @@ const caseSchema = new mongoose.Schema(
     number: { type: String, required: true },
     status: { type: String, enum: ['open', 'solved', 'failed'], default: 'open' },
     source: { type: String, enum: ['gemini', 'demo'], required: true },
+    daily: { type: String, default: null }, // YYYY-MM-DD when this is a player's copy of the daily case
     model: { type: String, default: null },
     title: { type: String, required: true },
     // the whole case, truth file included. Never selected by default, never sent raw.
@@ -29,6 +30,9 @@ const caseSchema = new mongoose.Schema(
 );
 
 caseSchema.index({ owner: 1, createdAt: -1 });
+// one attempt per player per day
+caseSchema.index({ owner: 1, daily: 1 }, { unique: true, partialFilterExpression: { daily: { $type: 'string' } } });
+caseSchema.index({ daily: 1, status: 1 });
 
 import { publicLock } from '../services/locks.js';
 
@@ -58,6 +62,7 @@ export function toPublicCase(doc, file) {
     number: doc.number,
     status: doc.status,
     source: doc.source,
+    daily: doc.daily || null,
     createdAt: doc.createdAt,
     title: f.title,
     tagline: f.tagline,

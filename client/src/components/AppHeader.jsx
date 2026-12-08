@@ -13,9 +13,12 @@ export default function AppHeader() {
         CASE<span className="text-blood-bright">FILE</span>
       </Link>
       {isAuthed && (
-        <nav className="flex items-center gap-5">
+        <nav className="flex items-center gap-4 sm:gap-6">
           <NavLink to="/cases" className={linkCls}>
-            My cases
+            Cases
+          </NavLink>
+          <NavLink to="/leaderboard" className={linkCls}>
+            Leaderboard
           </NavLink>
           <NavLink to="/profile" className="group flex items-center gap-2">
             <Avatar avatar={user.avatar} className="h-9 w-[30px] rounded-sm border border-ash group-hover:border-blood-bright" />

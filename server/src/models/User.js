@@ -34,11 +34,18 @@ const userSchema = new mongoose.Schema(
       bestStreak: { type: Number, default: 0 },
       currentStreak: { type: Number, default: 0 },
       totalScore: { type: Number, default: 0 },
+      puzzlesSolved: { type: Number, default: 0 },
+      dailySolved: { type: Number, default: 0 },
+      dailyStreak: { type: Number, default: 0 },
+      lastDailyDate: { type: String, default: null },
     },
+    achievements: { type: [{ _id: false, id: String, at: Date }], default: [] },
     lastLoginAt: Date,
   },
   { timestamps: true }
 );
+
+userSchema.index({ 'stats.totalScore': -1 });
 
 userSchema.virtual('rank').get(function () {
   return rankFor(this.stats?.casesSolved);
@@ -56,8 +63,8 @@ userSchema.set('toJSON', {
 
 /** fields anyone can see */
 userSchema.methods.toPublic = function () {
-  const { id, username, displayName, bio, avatar, stats, rank, createdAt } = this.toJSON();
-  return { id, username, displayName, bio, avatar, stats, rank, createdAt };
+  const { id, username, displayName, bio, avatar, stats, rank, achievements, createdAt } = this.toJSON();
+  return { id, username, displayName, bio, avatar, stats, rank, achievements, createdAt };
 };
 
 export const User = mongoose.model('User', userSchema);

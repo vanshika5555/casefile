@@ -5,6 +5,7 @@ import AppHeader from '../components/AppHeader.jsx';
 import Portrait from '../components/case/Portrait.jsx';
 import GeneratingOverlay from '../components/case/GeneratingOverlay.jsx';
 import useOpenCase from '../components/case/useOpenCase.js';
+import TonightCard from '../components/meta/TonightCard.jsx';
 
 const STATUS = {
   open: { label: 'Open', cls: 'border-brass text-brass' },
@@ -49,19 +50,24 @@ export default function Cases() {
           </button>
         </div>
         {error && <p className="mt-4 font-type text-sm text-blood-bright">{error}</p>}
+
+        <div className="mt-10">
+          <TonightCard />
+        </div>
+        <div className="mt-14 font-type text-xs uppercase tracking-[0.3em] text-smoke">Your private cases</div>
         {loadError && <p className="mt-4 font-type text-sm text-blood-bright">{loadError}</p>}
 
-        {cases === null && !loadError && <p className="mt-16 font-type text-xs uppercase tracking-[0.35em] text-smoke flicker">Pulling the files…</p>}
+        {cases === null && !loadError && <p className="mt-6 font-type text-xs uppercase tracking-[0.35em] text-smoke flicker">Pulling the files…</p>}
 
         {cases?.length === 0 && (
-          <div className="mt-16 rounded-sm border border-dashed border-ash p-10 text-center">
+          <div className="mt-6 rounded-sm border border-dashed border-ash p-10 text-center">
             <p className="font-display text-3xl text-paper-dim">The cabinet is empty.</p>
             <p className="mt-2 font-type text-sm text-smoke">Open your first case. Somebody is already dead in it.</p>
           </div>
         )}
 
         {cases?.length > 0 && (
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {cases.map((c) => (
               <Link
                 key={c.id}
@@ -70,7 +76,9 @@ export default function Cases() {
               >
                 <Portrait id={c.victim.portraitId} name={c.victim.name} dead className="h-32 w-[104px] shrink-0 rounded-sm" />
                 <div className="min-w-0">
-                  <div className="font-type text-[10px] uppercase tracking-[0.3em] text-smoke">Case #{c.number}</div>
+                  <div className="font-type text-[10px] uppercase tracking-[0.3em] text-smoke">
+                    {c.daily ? <span className="text-blood-bright">Daily · {c.daily}</span> : <>Case #{c.number}</>}
+                  </div>
                   <h2 className="mt-1 font-display text-2xl leading-tight group-hover:text-blood-bright">{c.title}</h2>
                   <p className="mt-1 truncate font-type text-xs text-paper-dim">
                     {c.victim.name} · {c.setting?.era}
