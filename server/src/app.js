@@ -49,7 +49,17 @@ export function createApp() {
   // production: the same server delivers the built React app (one origin → simple, secure cookies)
   const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');
   if (isProd && fs.existsSync(dist)) {
-    app.use(express.static(dist, { index: false, maxAge: '1y', immutable: true }));
+    app.use(
+      express.static(dist, {
+        index: false,
+        setHeaders: (res, file) => {
+          // hashed build output never changes; everything else may
+          if (/[\\/]assets[\\/]/.test(file)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          else if (/sw\.js$|manifest\.webmanifest$/.test(file)) res.setHeader('Cache-Control', 'no-cache');
+          else res.setHeader('Cache-Control', 'public, max-age=604800');
+        },
+      })
+    );
     app.get(/^\/(?!api\/|socket\.io\/).*/, (_req, res) => {
       res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(dist, 'index.html'));

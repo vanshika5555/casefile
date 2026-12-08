@@ -10,6 +10,7 @@ import { Loading } from '../components/auth/RequireAuth.jsx';
 import AppHeader from '../components/AppHeader.jsx';
 import Portrait from '../components/case/Portrait.jsx';
 import Badges from '../components/meta/Badges.jsx';
+import InstallApp from '../components/InstallApp.jsx';
 
 const fmtDate = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -179,6 +180,12 @@ export default function Profile() {
               <div className="h-full rounded-full bg-blood-bright shadow-[0_0_12px_rgba(196,20,31,0.7)]" style={{ width: `${Math.max(pct, 2)}%` }} />
             </div>
           </div>
+
+          {isMine && (
+            <div className="mt-8 empty:hidden">
+              <InstallApp />
+            </div>
+          )}
 
           <div className="mt-8">
             <Badges achievements={user.achievements} />

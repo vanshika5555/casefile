@@ -143,4 +143,5 @@ casefile/
 - [ ] **Phase 7**: AI voices
 - [ ] **Phase 6**: multiplayer rooms (Socket.io + Redis), voting
 - [x] **Deploy**: single-service Render blueprint
-- [ ] **Phase 8**: mobile app (Expo)
+- [x] **Phase 8**: installable app (PWA): manifest, service worker, offline shell, phone tab bar, install prompt
+- [ ] **Phase 9**: native wrapper (Capacitor) for the Play Store

@@ -1,4 +1,6 @@
-import { Link, NavLink } from 'react-router';
+import { Link, NavLink, useLocation } from 'react-router';
+import TabBar from './TabBar.jsx';
+import InstallApp from './InstallApp.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import Avatar from './auth/Avatar.jsx';
 
@@ -7,17 +9,21 @@ const linkCls = ({ isActive }) =>
 
 export default function AppHeader() {
   const { user, isAuthed } = useAuth();
+  const { pathname } = useLocation();
+  const tabs = isAuthed && /^\/(cases|leaderboard|profile)\/?$/.test(pathname);
   return (
+    <>
     <header className="relative z-20 mx-auto flex max-w-6xl items-center justify-between px-6 pt-5 sm:px-10">
       <Link to="/" className="font-sc text-xl tracking-[0.25em]">
         CASE<span className="text-blood-bright">FILE</span>
       </Link>
       {isAuthed && (
         <nav className="flex items-center gap-4 sm:gap-6">
-          <NavLink to="/cases" className={linkCls}>
+          <span className="hidden md:inline"><InstallApp variant="link" /></span>
+          <NavLink to="/cases" className={(a) => `hidden sm:inline ${linkCls(a)}`}>
             Cases
           </NavLink>
-          <NavLink to="/leaderboard" className={linkCls}>
+          <NavLink to="/leaderboard" className={(a) => `hidden sm:inline ${linkCls(a)}`}>
             Leaderboard
           </NavLink>
           <NavLink to="/profile" className="group flex items-center gap-2">
@@ -26,5 +32,7 @@ export default function AppHeader() {
         </nav>
       )}
     </header>
+    {tabs && <TabBar />}
+    </>
   );
 }
