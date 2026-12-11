@@ -10,6 +10,7 @@ import Reveal from './pages/Reveal.jsx';
 import Leaderboard from './pages/Leaderboard.jsx';
 import OfflineBanner from './components/OfflineBanner.jsx';
 import JoinSquad from './pages/JoinSquad.jsx';
+import ShareResult from './pages/ShareResult.jsx';
 import NotFound from './pages/NotFound.jsx';
 import RequireAuth from './components/auth/RequireAuth.jsx';
 
@@ -77,6 +78,7 @@ export default function App() {
             </RequireAuth>
           }
         />
+        <Route path="/r/:id" element={<ShareResult />} />
         <Route path="/u/:username" element={<Profile />} />
         <Route path="*" element={<NotFound />} />
       </Routes>

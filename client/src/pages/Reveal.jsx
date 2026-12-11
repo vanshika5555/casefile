@@ -9,6 +9,7 @@ import useOpenCase from '../components/case/useOpenCase.js';
 import DifficultyPicker, { DIFFS } from '../components/case/DifficultyPicker.jsx';
 import { Loading } from '../components/auth/RequireAuth.jsx';
 import { Badge } from '../components/meta/Badges.jsx';
+import ShareButton from '../components/case/ShareButton.jsx';
 
 function Verdict({ correct, accused, killer, onDone }) {
   // dramatic intro: the stamp slams, and if you were wrong the real killer flashes up
@@ -242,6 +243,7 @@ export default function Reveal() {
         >
           Open another case
         </button>
+        <ShareButton c={c} />
         <Link to="/cases" className="font-type text-xs uppercase tracking-[0.25em] text-smoke hover:text-paper">All my cases</Link>
         {openError && <p className="w-full font-type text-sm text-blood-bright">{openError}</p>}
       </section>

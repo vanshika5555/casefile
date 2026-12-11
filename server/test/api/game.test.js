@@ -112,6 +112,24 @@ describe('API', { skip }, () => {
     assert.deepEqual((await d.get(`/cases/${id}`)).body.case.links, [{ clue: open.id, suspect: KILLER }]);
   });
 
+  test('shared results: only closed cases, no spoilers, a real PNG card', async () => {
+    const d = await detective(app);
+    const id = (await d.post('/cases')).body.case.id;
+    assert.equal((await request(app).get(`/api/share/${id}`)).status, 404, 'open cases are not shareable');
+    for (const r of ROOMS) await d.post(`/cases/${id}/rooms/${r}/search`);
+    const c = (await d.get(`/cases/${id}`)).body.case;
+    for (const l of c.clues.filter((x) => x.locked)) await d.post(`/cases/${id}/clues/${l.id}/unlock`, { skip: true });
+    await d.post(`/cases/${id}/accuse`, { suspectId: KILLER, evidence: [DEMO_CASE.clues.find((x) => x.pointsTo === KILLER).id] });
+    const pub = await request(app).get(`/api/share/${id}`);
+    assert.equal(pub.status, 200);
+    assert.equal(pub.body.share.correct, true);
+    const killerName = DEMO_CASE.suspects.find((s) => s.id === KILLER).name;
+    assert.ok(!JSON.stringify(pub.body).includes(killerName), 'share page names the killer');
+    const png = await request(app).get(`/api/share/${id}/card.png`).buffer(true);
+    assert.equal(png.headers['content-type'], 'image/png');
+    assert.equal(png.body.subarray(1, 4).toString(), 'PNG');
+  });
+
   test('questions run out at the difficulty limit', async () => {
     const d = await detective(app);
     const id = (await d.post('/cases', { difficulty: 'nightmare' })).body.case.id;

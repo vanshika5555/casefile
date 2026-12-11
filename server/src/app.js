@@ -14,6 +14,7 @@ import casesRouter from './routes/cases.js';
 import dailyRouter from './routes/daily.js';
 import leaderboardRouter from './routes/leaderboard.js';
 import squadsRouter from './routes/squads.js';
+import shareRouter, { loadShare } from './routes/share.js';
 import { notFound, errorHandler } from './middleware/error.js';
 
 export function createApp() {
@@ -47,6 +48,7 @@ export function createApp() {
   app.use('/api/daily', dailyRouter);
   app.use('/api/leaderboard', leaderboardRouter);
   app.use('/api/squads', squadsRouter);
+  app.use('/api/share', shareRouter);
 
   // production: the same server delivers the built React app (one origin → simple, secure cookies)
   const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');
@@ -62,6 +64,26 @@ export function createApp() {
         },
       })
     );
+    // shared results: the same app, with link-preview tags for that result
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    app.get('/r/:id', async (req, res, next) => {
+      try {
+        const s = await loadShare(req.params.id);
+        if (!s) return next();
+        const base = `${req.protocol}://${req.get('host')}`;
+        const title = `${s.correct ? 'Caught the killer' : 'The killer escaped'} · ${s.title} · ${s.score} pts`;
+        const desc = `${s.player?.displayName || 'A detective'} played “${s.title}” on CASEFILE, the AI murder-mystery game. Can you do better?`;
+        const tags = [
+          ['og:title', title], ['og:description', desc], ['og:image', `${base}/api/share/${s.id}/card.png`], ['og:image:width', '1200'], ['og:image:height', '630'],
+          ['og:url', `${base}/r/${s.id}`], ['og:type', 'website'],
+        ].map(([k, v]) => `<meta property="${k}" content="${esc(v)}" />`).join('') +
+          `<meta name="twitter:card" content="summary_large_image" /><meta name="twitter:image" content="${esc(`${base}/api/share/${s.id}/card.png`)}" />`;
+        const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8').replace('</head>', `${tags}</head>`).replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`);
+        res.set('Cache-Control', 'no-cache').type('html').send(html);
+      } catch (err) {
+        next(err);
+      }
+    });
     app.get(/^\/(?!api\/|socket\.io\/).*/, (_req, res) => {
       res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(dist, 'index.html'));
