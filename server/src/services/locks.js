@@ -64,9 +64,9 @@ export function fingerprintPaths(shapeSeed, jitterSeed) {
   return paths;
 }
 
-export const PUZZLE_TYPES = ['code', 'cipher', 'slider', 'fingerprint', 'flashlight', 'fuse', 'memory', 'morse', 'musicbox', 'letter', 'hidden', 'desk'];
+export const PUZZLE_TYPES = ['code', 'cipher', 'slider', 'fingerprint', 'flashlight', 'fuse', 'memory', 'morse', 'musicbox', 'letter', 'hidden', 'desk', 'spot', 'shelf'];
 // skill puzzles, verified client-side
-export const CLIENT_SOLVED = new Set(['slider', 'flashlight', 'fuse', 'memory', 'musicbox', 'letter', 'hidden']);
+export const CLIENT_SOLVED = new Set(['slider', 'flashlight', 'fuse', 'memory', 'musicbox', 'letter', 'hidden', 'spot']);
 
 const MORSE = { A: '.-', B: '-...', C: '-.-.', D: '-..', E: '.', F: '..-.', G: '--.', H: '....', I: '..', J: '.---', K: '-.-', L: '.-..', M: '--', N: '-.', O: '---', P: '.--.', Q: '--.-', R: '.-.', S: '...', T: '-', U: '..-', V: '...-', W: '.--', X: '-..-', Y: '-.--', Z: '--..' };
 const MORSE_WORDS = ['GRAVE', 'BLOOD', 'KNIFE', 'TOMB', 'CRYPT', 'HELP', 'LIAR', 'POISON', 'GUILT', 'SHADOW', 'DEAD', 'WATCH', 'RUN', 'CELLAR', 'NOOSE'];
@@ -108,13 +108,91 @@ const LETTERS = [
 
 /* difficulty knobs for the mini-games themselves */
 export const LEVELS = {
-  easy: { fuse: [3, 4], faces: 4, morseMax: 4, notes: 4, strips: 4, slider: 3, spots: 2, beam: 1.4, hidden: 3, hiddenSize: 0.075, hiddenAlpha: 0.8, deskObjects: 3, bookPages: 3 },
-  normal: { fuse: [4, 5], faces: 5, morseMax: 5, notes: 6, strips: 5, slider: 3, spots: 3, beam: 1, hidden: 5, hiddenSize: 0.055, hiddenAlpha: 0.6, deskObjects: 5, bookPages: 5 },
-  nightmare: { fuse: [5, 6], faces: 6, morseMax: 9, notes: 8, strips: 6, slider: 4, spots: 4, beam: 0.75, hidden: 6, hiddenSize: 0.042, hiddenAlpha: 0.42, deskObjects: 5, bookPages: 7 },
+  easy: { diffs: 3, shelfRiddle: 0, books: 10, fuse: [3, 4], faces: 4, morseMax: 4, notes: 4, strips: 4, slider: 3, spots: 2, beam: 1.4, hidden: 3, hiddenSize: 0.075, hiddenAlpha: 0.8, deskObjects: 3, bookPages: 3 },
+  normal: { diffs: 5, shelfRiddle: 1, books: 14, fuse: [4, 5], faces: 5, morseMax: 5, notes: 6, strips: 5, slider: 3, spots: 3, beam: 1, hidden: 5, hiddenSize: 0.055, hiddenAlpha: 0.6, deskObjects: 5, bookPages: 5 },
+  nightmare: { diffs: 7, shelfRiddle: 2, books: 18, fuse: [5, 6], faces: 6, morseMax: 9, notes: 8, strips: 6, slider: 4, spots: 4, beam: 0.75, hidden: 6, hiddenSize: 0.042, hiddenAlpha: 0.42, deskObjects: 5, bookPages: 7 },
 };
 
 const HIDDEN_ITEMS = ['key', 'ring', 'knife', 'glasses', 'watch', 'feather', 'skull', 'candle', 'coin', 'bottle', 'scissors', 'spoon'];
 export const HIDDEN_NAMES = { key: 'a brass key', ring: 'a wedding ring', knife: 'a small knife', glasses: 'reading glasses', watch: 'a pocket watch', feather: 'a quill feather', skull: 'a tiny skull', candle: 'a candle stub', coin: 'an old coin', bottle: 'a poison bottle', scissors: 'scissors', spoon: 'a silver spoon' };
+
+const BOOK_TITLES = [
+  'The Silent Heir', 'A Study in Ash', 'Bleak Harbour', 'The Glass Key', 'Letters to Nobody', 'Night at Thornfield', 'The Last Tenant', 'Salt and Iron',
+  'The Widow\'s Ledger', 'Gaslight Sonnets', 'The Hollow Hours', 'Crimson Ivy', 'A Grave Matter', 'Under the Stair', 'The Ninth Guest', 'Moth and Candle',
+  'The Drowned Bell', 'Ravenmoor', 'A House of Clocks', 'The Velvet Rope', 'Cold Supper', 'The Quiet Room',
+];
+const BOOK_COLORS = ['red', 'green', 'blue', 'black', 'brown'];
+
+function shelfPuzzle(r, L) {
+  const n = L.books;
+  const perShelf = Math.ceil(n / 2);
+  const titles = shuffle(BOOK_TITLES, r).slice(0, n);
+  const books = titles.map((title, i) => ({
+    title,
+    color: BOOK_COLORS[Math.floor(r() * BOOK_COLORS.length)],
+    shelf: i < perShelf ? 0 : 1,
+    w: 22 + Math.floor(r() * 3) * 8, // 22, 30 or 38
+    flip: false,
+  }));
+  const shelfName = ['top', 'bottom'];
+  let answer;
+  let riddle;
+  if (L.shelfRiddle === 0) {
+    answer = Math.floor(r() * n);
+    books[answer].flip = true;
+    riddle = 'Pull the only book shelved upside down.';
+  } else if (L.shelfRiddle === 1) {
+    // a candle sits on a shelf; count from it
+    const shelf = Math.floor(r() * 2);
+    const row = books.map((b, i) => i).filter((i) => books[i].shelf === shelf);
+    const candleAfter = 2 + Math.floor(r() * (row.length - 4)); // candle stands after this many books
+    const steps = 1 + Math.floor(r() * 2);
+    const left = r() < 0.5 && candleAfter - steps >= 0;
+    answer = left ? row[candleAfter - steps] : row[candleAfter + steps - 1];
+    const nth = ['', 'first', 'second', 'third'][steps];
+    riddle = `On the ${shelfName[shelf]} shelf, pull the ${nth} book to the ${left ? 'left' : 'right'} of the candle.`;
+    return { params: { books, candle: { shelf, after: candleAfter } }, answer, riddle };
+  } else {
+    // a unique combination: the thinnest book of a colour on one shelf
+    for (let tries = 0; tries < 50; tries++) {
+      const shelf = Math.floor(r() * 2);
+      const color = BOOK_COLORS[Math.floor(r() * BOOK_COLORS.length)];
+      const pool = books.map((b, i) => i).filter((i) => books[i].shelf === shelf && books[i].color === color);
+      if (pool.length < 2) continue;
+      const thin = Math.min(...pool.map((i) => books[i].w));
+      const thinnest = pool.filter((i) => books[i].w === thin);
+      if (thinnest.length !== 1) continue;
+      answer = thinnest[0];
+      riddle = `On the ${shelfName[shelf]} shelf, of all the ${color} books, pull the thinnest.`;
+      break;
+    }
+    if (answer === undefined) {
+      answer = Math.floor(r() * n);
+      books[answer].flip = true;
+      riddle = 'One book was put back in a hurry, upside down. Pull it.';
+    }
+  }
+  return { params: { books }, answer, riddle };
+}
+
+/** two copies of a room; the right one has been tampered with */
+function spotPuzzle(r, L, roomId) {
+  const icons = shuffle(['key', 'ring', 'knife', 'glasses', 'watch', 'feather', 'skull', 'candle', 'coin', 'bottle', 'scissors', 'spoon'], r);
+  const cells = shuffle(Array.from({ length: 24 }, (_, k) => k), r);
+  const count = L.diffs + 3;
+  const items = icons.slice(0, count).map((id, k) => ({
+    id,
+    x: ((cells[k] % 6) + 0.25 + r() * 0.5) / 6,
+    y: 0.1 + ((Math.floor(cells[k] / 6) + 0.25 + r() * 0.5) / 4) * 0.82,
+    rot: Math.round(r() * 360),
+    s: 0.05,
+  }));
+  const kinds = ['gone', 'swap', 'red', 'turn'];
+  const diffs = items.slice(0, L.diffs).map((it, k) => ({ i: k, kind: kinds[Math.floor(r() * kinds.length)], to: icons[count + (k % (icons.length - count))] }));
+  // a missing item in the right copy can also be an extra one: flip half of the "gone" ones
+  diffs.forEach((d) => { if (d.kind === 'gone' && r() < 0.5) d.kind = 'extra'; });
+  return { roomId, items: shuffle(items.map((it, k) => ({ ...it, k })), r), diffs };
+}
 
 const DESK_WORDS = ['ASHES', 'RAVEN', 'MIDNIGHT', 'LANTERN', 'THORN', 'VELVET', 'HOLLOW', 'EMBER', 'WIDOW', 'CROWN', 'MARROW', 'SILENCE', 'ORCHID', 'CINDER', 'GALLOWS', 'FROST'];
 const DESK_OBJECTS = ['book', 'photo', 'envelope', 'drawer', 'painting'];
@@ -166,7 +244,7 @@ export function generateLocks(caseId, file, lockDelta = 0, level = 'normal') {
     let type = types[i % types.length];
     if (type === 'code' && !codes.length) type = 'cipher';
     if (type === 'memory' && faces.length < 4) type = 'morse';
-    if (type === 'hidden' && !clue.roomId) type = 'desk';
+    if ((type === 'hidden' || type === 'spot') && !clue.roomId) type = 'desk';
     const seed = Math.floor(r() * 1e9);
 
     if (type === 'code') {
@@ -228,6 +306,16 @@ export function generateLocks(caseId, file, lockDelta = 0, level = 'normal') {
         params: { roomId: clue.roomId, items, find: targets, alpha: L.hiddenAlpha },
         answer: 'solved',
       };
+    } else if (type === 'spot') {
+      locks[clue.id] = {
+        type,
+        prompt: 'Two photographs of the same room, taken an hour apart. Someone moved things. Find every difference.',
+        params: { ...spotPuzzle(r, L, clue.roomId), alpha: Math.max(0.55, L.hiddenAlpha) },
+        answer: 'solved',
+      };
+    } else if (type === 'shelf') {
+      const p = shelfPuzzle(r, L);
+      locks[clue.id] = { type, prompt: `A bookcase. One of these books opens something. ${p.riddle}`, params: p.params, answer: String(p.answer) };
     } else if (type === 'desk') {
       const objs = shuffle(DESK_OBJECTS, r).slice(0, L.deskObjects);
       const target = objs[Math.floor(r() * objs.length)];
@@ -304,6 +392,12 @@ export function hintFor(lock, clue) {
       return { text: `The word has ${lock.answer.length} letters and starts with ${lock.answer[0]}.` };
     case 'desk':
       return { text: `Look closely at ${DESK_NAMES[lock.target]}.` };
+    case 'shelf': {
+      const b = p.books[Number(lock.answer)];
+      return { text: `The book you want has a ${b.color} spine.`, data: { color: b.color } };
+    }
+    case 'spot':
+      return { text: 'The places that changed glow faintly for a moment.', assist: true };
     case 'slider':
       return { text: 'Numbers are now painted on the pieces. Put them in order, left to right, top to bottom.', assist: true };
     case 'flashlight':

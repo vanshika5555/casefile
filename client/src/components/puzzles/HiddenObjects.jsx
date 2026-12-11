@@ -3,7 +3,7 @@ import { roomUrl } from '../../lib/assets.js';
 import { buzz, chime, click } from '../../lib/sfx.js';
 
 /* small line drawings, 24×24, so they sit in the painting rather than on it */
-const ICONS = {
+export const ICONS = {
   key: <><circle cx="7" cy="12" r="4" /><path d="M11 12h11M18 12v3M21 12v2" /></>,
   ring: <><circle cx="12" cy="15" r="6" /><path d="M9 7l3-4 3 4-3 2z" /></>,
   knife: <path d="M3 21l7-7M10 14L19 3c1 3 0 6-3 9l-3 2z" />,

@@ -13,6 +13,7 @@ import AccuseModal from '../components/case/AccuseModal.jsx';
 import LockedCard from '../components/puzzles/LockedCard.jsx';
 import PuzzleModal from '../components/puzzles/PuzzleModal.jsx';
 import Hunches from '../components/case/Hunches.jsx';
+import Tutorial from '../components/case/Tutorial.jsx';
 import { DIFFS } from '../components/case/DifficultyPicker.jsx';
 import { canSpeak, speak, stopSpeaking } from '../lib/voice.js';
 import useSquadRoom from '../components/squad/useSquadRoom.js';
@@ -395,6 +396,7 @@ export default function CaseFile() {
         <SearchModal key={search.roomId} roomId={search.roomId} clues={search.clues} firstTime={search.firstTime} onClose={() => setSearch(null)} onSolve={setPuzzle} />
       )}
       {puzzle && <PuzzleModal caseId={c.id} clue={puzzle} onUnlocked={onUnlocked} onClose={() => setPuzzle(null)} />}
+      {!closed && <Tutorial firstCase={(me?.stats?.casesPlayed || 0) <= 1} />}
       {feed.length > 0 && (
         <div className="pointer-events-none fixed right-4 top-20 z-[60] flex flex-col items-end gap-2" aria-live="polite">
           {feed.map((f) => (

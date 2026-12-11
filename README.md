@@ -55,7 +55,7 @@ The core design problem is keeping an LLM consistent across a whole investigatio
 
 ## Puzzle locks
 
-More than half the evidence in every case is locked behind one of twelve mini-games. Each scales with the case difficulty (Easy → Nightmare: bigger fuse boards, longer tunes, a 4×4 photo puzzle, fainter hidden objects), and each has one hint for −25 points that switches on an assist (outlined fuse path, numbered tiles, a peek at the photographs, a brighter lamp):
+More than half the evidence in every case is locked behind one of fourteen mini-games. Each scales with the case difficulty (Easy → Nightmare: bigger fuse boards, longer tunes, a 4×4 photo puzzle, fainter hidden objects), and each has one hint for −25 points that switches on an assist (outlined fuse path, numbered tiles, a peek at the photographs, a brighter lamp):
 
 | Puzzle | How it works | Verified |
 | --- | --- | --- |
@@ -70,6 +70,8 @@ More than half the evidence in every case is locked behind one of twelve mini-ga
 | The music box | repeat a growing 6-note tune (Simon-style, WebAudio) | client |
 | The torn letter | swap torn strips of a letter from the victim back into order | client |
 | Left behind | hidden-object search: find the listed items drawn into the room painting, with decoys | client |
+| An hour apart | spot the differences between two photographs of the room (3 / 5 / 7 by difficulty) | client |
+| The bookcase | pull the right book from a riddle: upside down, counted from a candle, or the thinnest of a colour on a shelf | server |
 | The writing desk | inspect a book, photograph, envelope, drawer and painting; a riddle says which one holds the word | server |
 
 Locks are generated deterministically from the case id (seeded RNG), only seeds and answers are stored (≈250 bytes per lock), and the public view never contains an answer or a seed. Wrong answers are rate-limited (12 per minute per lock). Solving earns +40; giving up forces the lock open for −75.
