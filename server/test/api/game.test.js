@@ -82,6 +82,24 @@ describe('API', { skip }, () => {
     assert.equal(me.stats.totalScore, acc.body.reveal.accusation.score);
   });
 
+  test('showing evidence breaks a lie only when it points at that suspect', async () => {
+    const d = await detective(app);
+    const id = (await d.post('/cases')).body.case.id;
+    for (const r of ROOMS) await d.post(`/cases/${id}/rooms/${r}/search`);
+    const c = (await d.get(`/cases/${id}`)).body.case;
+    for (const l of c.clues.filter((x) => x.locked)) await d.post(`/cases/${id}/clues/${l.id}/unlock`, { skip: true });
+    const onKiller = DEMO_CASE.clues.find((x) => x.pointsTo === KILLER && !x.redHerring);
+    const innocent = DEMO_CASE.suspects.find((s) => s.id !== KILLER && !DEMO_CASE.clues.some((x) => x.id === onKiller.id && x.pointsTo === s.id));
+    const miss = await d.post(`/cases/${id}/suspects/${innocent.id}/ask`, { evidenceId: onKiller.id });
+    assert.equal(miss.status, 200);
+    assert.equal(miss.body.interrogation.caught, false);
+    const hit = await d.post(`/cases/${id}/suspects/${KILLER}/ask`, { evidenceId: onKiller.id, question: 'Care to explain?' });
+    assert.equal(hit.body.interrogation.caught, true);
+    assert.ok(hit.body.interrogation.notes.some((n) => n.kind === 'admission'));
+    assert.equal(hit.body.interrogation.messages.at(-2).evidence, onKiller.id);
+    assert.equal((await d.post(`/cases/${id}/suspects/${KILLER}/ask`, { evidenceId: 'zz' })).status, 400);
+  });
+
   test('questions run out at the difficulty limit', async () => {
     const d = await detective(app);
     const id = (await d.post('/cases', { difficulty: 'nightmare' })).body.case.id;

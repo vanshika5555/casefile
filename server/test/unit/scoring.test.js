@@ -50,3 +50,16 @@ test('difficulty changes allowances and multiplies the total', () => {
   assert.ok(nightmare.breakdown.some((b) => b.label.startsWith('Nightmare')));
   assert.equal(easy, Math.round(1150 * 0.75));
 });
+
+test('naming the weapon and the real motive earns a bonus, only with the right killer', async () => {
+  const { deductionOptions } = await import('../../src/services/deduction.js');
+  const o = deductionOptions('case-1', DEMO_CASE);
+  assert.equal(o.weapons.length, 4);
+  assert.equal(o.motives.length, 4);
+  assert.deepEqual(deductionOptions('case-1', DEMO_CASE), o, 'options are stable for a case');
+  const play = { questionsAsked: 5, roomsSearched: 3 };
+  const base = scoreAccusation(DEMO_CASE, { suspectId: killer, evidence: [] }, play).score;
+  const both = scoreAccusation(DEMO_CASE, { suspectId: killer, evidence: [] }, { ...play, weaponRight: true, motiveRight: true }).score;
+  assert.equal(both - base, 300);
+  assert.equal(scoreAccusation(DEMO_CASE, { suspectId: innocent, evidence: [] }, { ...play, weaponRight: true, motiveRight: true }).score, 0);
+});

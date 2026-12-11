@@ -27,6 +27,8 @@ const caseSchema = new mongoose.Schema(
     accusation: {
       suspectId: String,
       evidence: [String],
+      weapon: String,
+      motive: String,
       correct: Boolean,
       score: Number,
       breakdown: mongoose.Schema.Types.Mixed,
@@ -43,6 +45,7 @@ caseSchema.index({ daily: 1, status: 1 });
 caseSchema.index({ squadCode: 1 }, { unique: true, partialFilterExpression: { squadCode: { $type: 'string' } } });
 
 import { publicLock } from '../services/locks.js';
+import { deductionOptions } from '../services/deduction.js';
 import { difficultyOf, MAX_HINTS, HINT_COST } from '../services/difficulty.js';
 
 const publicClue = ({ id, title, roomId, description }) => ({ id, title, roomId, description });
@@ -91,6 +94,7 @@ export function toPublicCase(doc, file) {
     clues: f.clues.filter((c) => searched.includes(c.roomId)).map((c) => visibleClue(doc, c)),
     pinned: doc.pinned || [],
     squad: (doc.members || []).length > 0 || !!doc.squadCode,
+    deduction: (({ weapons, motives }) => ({ weapons, motives }))(deductionOptions(doc.daily ? `daily-${doc.daily}` : doc._id, f)),
     votes: doc.votes || {},
   };
   // once the case is closed, the truth is earned
@@ -106,6 +110,8 @@ export function buildReveal(doc, f) {
       correct: doc.accusation.correct,
       score: doc.accusation.score,
       breakdown: doc.accusation.breakdown,
+      weapon: doc.accusation.weapon || null,
+      motive: doc.accusation.motive || null,
       at: doc.accusation.at,
     },
     truth: f.truth,

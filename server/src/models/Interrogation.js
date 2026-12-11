@@ -4,6 +4,7 @@ const messageSchema = new mongoose.Schema(
   {
     role: { type: String, enum: ['detective', 'suspect'], required: true },
     by: { type: String, default: null }, // which squad member asked
+    evidence: { type: String, default: null }, // clue id laid on the table
     text: { type: String, required: true, maxlength: 2000 },
     mood: { type: String, default: null },
   },

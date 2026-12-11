@@ -51,7 +51,7 @@ export function publicInterrogation(file, it, limit = env.QUESTIONS_PER_SUSPECT)
   const stress = it?.stress ?? 10;
   return {
     suspectId: it?.suspectId,
-    messages: (it?.messages || []).map((m) => ({ role: m.role, text: m.text, mood: m.mood, by: m.by || null, at: m.createdAt })),
+    messages: (it?.messages || []).map((m) => ({ role: m.role, text: m.text, mood: m.mood, by: m.by || null, evidence: m.evidence || null, at: m.createdAt })),
     stress,
     mood: moodFor(stress),
     questionsLeft: Math.max(0, limit - asked),
@@ -59,7 +59,7 @@ export function publicInterrogation(file, it, limit = env.QUESTIONS_PER_SUSPECT)
   };
 }
 
-export async function ask({ caseDoc, owner, suspect, question, limit = env.QUESTIONS_PER_SUSPECT, by = null }) {
+export async function ask({ caseDoc, owner, suspect, question, limit = env.QUESTIONS_PER_SUSPECT, by = null, evidence = null }) {
   const file = caseDoc.file;
   let it = await Interrogation.findOne({ case: caseDoc._id, suspectId: suspect.id });
   if (!it) it = new Interrogation({ case: caseDoc._id, owner, suspectId: suspect.id, messages: [{ role: 'suspect', text: suspect.opening, mood: 'calm' }] });
@@ -69,11 +69,26 @@ export async function ask({ caseDoc, owner, suspect, question, limit = env.QUEST
 
   const ai = await getProvider();
   let out;
+  // laying evidence on the table: does it touch this suspect at all?
+  const relevant = !!evidence && evidence.pointsTo === suspect.id;
+  const firstOpenLie = suspect.lies.findIndex((_, i) => !it.brokenLies.includes(i));
+  const evidenceLine = evidence
+    ? `\nTHE DETECTIVE LAYS EVIDENCE ON THE TABLE: "${evidence.title}" — ${evidence.description}\n${
+        relevant
+          ? 'This evidence points at YOU. It contradicts what you have claimed. You are caught: react with visible shock, then admit the truth behind one of your LIES (put its index in brokenLies). stressDelta at least 20. If you are the killer, admit only that lie, never the murder.'
+          : 'This evidence has nothing to do with you. Say so, perhaps point at someone else. stressDelta 0 to 5.'
+      }`
+    : '';
+
   if (!ai) {
-    out = demoReply(suspect, question, it.stress);
+    out = evidence
+      ? relevant && firstOpenLie >= 0
+        ? { reply: `*goes pale* Where did you find that? …All right. ${suspect.lies[firstOpenLie].truth}`, stressDelta: 25, revealedKnows: [], brokenLies: [firstOpenLie] }
+        : { reply: '*barely glances at it* That has nothing to do with me. Ask someone else.', stressDelta: 2, revealedKnows: [], brokenLies: [] }
+      : demoReply(suspect, question, it.stress);
   } else {
     const history = it.messages.slice(-20).map((m) => ({ role: m.role === 'detective' ? 'user' : 'model', text: m.text }));
-    const messages = [...history, { role: 'user', text: `DETECTIVE: ${question}` }];
+    const messages = [...history, { role: 'user', text: `DETECTIVE: ${question}${evidenceLine}` }];
     // Gemini wants the first turn to be the user's
     while (messages.length && messages[0].role !== 'user') messages.shift();
     let result;
@@ -89,18 +104,28 @@ export async function ask({ caseDoc, owner, suspect, question, limit = env.QUEST
       : { reply: (result.text || '').replace(/^\{.*"reply"\s*:\s*"|"\s*,.*$/gs, '').slice(0, 800) || '…', stressDelta: 5, revealedKnows: [], brokenLies: [] };
   }
 
+  // the rules of evidence hold even if the model forgets them
+  if (evidence) {
+    if (relevant) {
+      out.stressDelta = Math.max(out.stressDelta, 20);
+      if (!out.brokenLies.some((i) => !it.brokenLies.includes(i)) && firstOpenLie >= 0) out.brokenLies = [...out.brokenLies, firstOpenLie];
+    } else {
+      out.stressDelta = Math.min(out.stressDelta, 5);
+      out.brokenLies = [];
+    }
+  }
   const stress = Math.max(0, Math.min(100, it.stress + out.stressDelta));
   const mood = moodFor(stress);
   const validKnows = [...new Set(out.revealedKnows)].filter((i) => i >= 0 && i < suspect.knows.length && !it.revealedKnows.includes(i));
   const validLies = [...new Set(out.brokenLies)].filter((i) => i >= 0 && i < suspect.lies.length && !it.brokenLies.includes(i));
 
   const before = notesFor(file, it).length;
-  it.messages.push({ role: 'detective', text: question, by }, { role: 'suspect', text: out.reply, mood });
+  it.messages.push({ role: 'detective', text: question, by, evidence: evidence?.id || null }, { role: 'suspect', text: out.reply, mood });
   it.stress = stress;
   it.revealedKnows.push(...validKnows);
   it.brokenLies.push(...validLies);
   await it.save();
 
   const pub = publicInterrogation(file, it);
-  return { ...pub, newNotes: pub.notes.slice(before) };
+  return { ...pub, newNotes: pub.notes.slice(before), caught: validLies.length > 0 || (relevant && firstOpenLie >= 0) };
 }

@@ -7,6 +7,7 @@ import Composure from '../components/case/Composure.jsx';
 import Notebook from '../components/case/Notebook.jsx';
 import { Loading } from '../components/auth/RequireAuth.jsx';
 import { canListen, canSpeak, listen, speak, stopSpeaking, useVoicesOn } from '../lib/voice.js';
+import { tone } from '../lib/sfx.js';
 import useSquadRoom from '../components/squad/useSquadRoom.js';
 import { useAuth } from '../context/AuthContext.jsx';
 
@@ -59,6 +60,8 @@ export default function Interrogation() {
   const [error, setError] = useState('');
   const [question, setQuestion] = useState('');
   const [asking, setAsking] = useState(false);
+  const [showing, setShowing] = useState(false);
+  const [caught, setCaught] = useState(false);
   const [askError, setAskError] = useState('');
   const [fresh, setFresh] = useState(-1); // index of the message to type out
   const [toast, setToast] = useState(null);
@@ -127,16 +130,23 @@ export default function Interrogation() {
     'Your story doesn\'t add up. Try again.',
   ];
 
-  const send = async (text) => {
+  const send = async (text, evidenceId = null) => {
     const q = (text ?? question).trim();
-    if (!q || asking || out) return;
+    if ((!q && !evidenceId) || asking || out) return;
+    const shown = evidenceId ? c.clues.find((x) => x.id === evidenceId) : null;
+    setShowing(false);
     setAsking(true);
     setAskError('');
     setQuestion('');
     // optimistic: show the question immediately
-    setIt((prev) => ({ ...prev, messages: [...prev.messages, { role: 'detective', text: q }] }));
+    setIt((prev) => ({ ...prev, messages: [...prev.messages, { role: 'detective', text: shown ? `*lays “${shown.title}” on the table* ${q || 'Explain this.'}` : q, evidence: evidenceId }] }));
     try {
-      const { interrogation } = await api(`/cases/${id}/suspects/${sid}/ask`, { method: 'POST', body: { question: q } });
+      const { interrogation } = await api(`/cases/${id}/suspects/${sid}/ask`, { method: 'POST', body: evidenceId ? { question: q, evidenceId } : { question: q } });
+      if (interrogation.caught) {
+        setCaught(true);
+        tone(110, 500, { type: 'sawtooth', vol: 0.12 });
+        setTimeout(() => setCaught(false), 2400);
+      }
       setIt(interrogation);
       setFresh(interrogation.messages.length - 1);
       const sp = c.suspects.find((x) => x.id === sid);
@@ -226,6 +236,12 @@ export default function Interrogation() {
               m.role === 'detective' ? (
                 <div key={i} className="ml-auto max-w-[85%] text-right">
                   <div className="font-type text-[10px] uppercase tracking-[0.3em] text-blood-bright">{m.by && m.by !== me?.username ? m.by : 'You'}</div>
+                  {m.evidence && (
+                    <div className="mt-1 inline-flex items-center gap-2 rounded-sm border border-brass/60 bg-[#d9ccb2] px-2.5 py-1 font-type text-[11px] text-ink">
+                      <span className="text-ink/60">EXHIBIT {m.evidence.toUpperCase()}</span>
+                      {c.clues.find((x) => x.id === m.evidence)?.title}
+                    </div>
+                  )}
                   <p className="mt-1 inline-block rounded-sm bg-ash/70 px-3 py-2 text-left font-type text-sm text-paper">{m.text}</p>
                 </div>
               ) : (
@@ -277,6 +293,27 @@ export default function Interrogation() {
                 {c.status !== 'open' ? <Link to={`/case/${id}/reveal`} className="text-blood-bright hover:underline">This case is closed. Read the truth file →</Link> : `${first} has stopped talking. Question someone else.`}
               </p>
             ) : (
+              <>
+              {showing && (
+                <div className="mb-3 animate-[fadein_0.3s_ease] rounded-sm border border-brass/50 bg-[#14110b] p-3">
+                  <div className="flex items-center justify-between font-type text-[10px] uppercase tracking-[0.3em] text-brass">
+                    <span>Lay evidence on the table</span>
+                    <span className="normal-case tracking-normal text-smoke">Type a question first if you like · costs 1 question</span>
+                  </div>
+                  {c.clues.filter((x) => !x.locked).length === 0 ? (
+                    <p className="mt-2 font-type text-xs text-smoke">You have no open evidence yet. Search the rooms and crack the locks first.</p>
+                  ) : (
+                    <div className="mt-2 flex max-h-44 flex-wrap gap-2 overflow-y-auto">
+                      {c.clues.filter((x) => !x.locked).map((x) => (
+                        <button key={x.id} type="button" onClick={() => send(question, x.id)} className="rounded-sm bg-[#d9ccb2] px-3 py-2 text-left text-ink shadow transition hover:-translate-y-0.5 hover:shadow-lg">
+                          <span className="block font-type text-[9px] uppercase tracking-[0.25em] text-ink/60">Exhibit {x.id.toUpperCase()}</span>
+                          <span className="font-display text-base leading-tight">{x.title}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -284,6 +321,16 @@ export default function Interrogation() {
                 }}
                 className="flex gap-2"
               >
+                <button
+                  type="button"
+                  onClick={() => setShowing((v) => !v)}
+                  disabled={asking}
+                  aria-label="Show evidence"
+                  title="Lay evidence on the table"
+                  className={`flex w-12 shrink-0 items-center justify-center rounded-sm border transition disabled:opacity-40 ${showing ? 'border-brass bg-brass/20 text-paper' : 'border-ash text-smoke hover:border-brass hover:text-paper'}`}
+                >
+                  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="4" y="3" width="16" height="18" rx="1" /><path d="M8 8h8M8 12h8M8 16h5" /></svg>
+                </button>
                 {canListen && (
                   <button
                     type="button"
@@ -327,6 +374,7 @@ export default function Interrogation() {
                   Ask
                 </button>
               </form>
+              </>
             )}
           </div>
         </section>
@@ -340,6 +388,13 @@ export default function Interrogation() {
         <div className="fixed bottom-6 left-1/2 z-50 w-[min(92vw,460px)] -translate-x-1/2 animate-[fadein_0.5s_ease] rounded-sm border border-blood-bright bg-ink/95 p-4 shadow-2xl">
           <div className="font-type text-[10px] uppercase tracking-[0.3em] text-blood-bright">{toast.kind === 'admission' ? 'They cracked · added to notebook' : 'Added to notebook'}</div>
           <p className="mt-1 font-type text-sm text-paper">{toast.text}</p>
+        </div>
+      )}
+      {caught && (
+        <div className="pointer-events-none fixed inset-0 z-[90] flex items-center justify-center bg-blood/10">
+          <div className="animate-[fadein_0.25s_ease] rotate-[-8deg] border-[6px] border-blood-bright bg-ink/85 px-8 py-4 font-type text-3xl uppercase tracking-[0.3em] text-blood-bright shadow-[0_0_80px_rgba(196,20,31,0.6)] sm:text-5xl">
+            Caught in a lie
+          </div>
         </div>
       )}
     </main>

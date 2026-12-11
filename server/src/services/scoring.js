@@ -7,12 +7,13 @@
  *  - puzzles: +40 per puzzle solved, −75 per puzzle skipped
  *  - hints: −100 each
  *  - difficulty: free question/room allowance and a final multiplier
+ *  - deduction: +150 for the right weapon, +150 for the real motive
  *  - wrong killer: 0
  */
 export function scoreAccusation(
   file,
   { suspectId, evidence },
-  { questionsAsked, roomsSearched, puzzlesSolved = 0, puzzlesSkipped = 0, hintsUsed = 0, puzzleHints = 0 },
+  { questionsAsked, roomsSearched, puzzlesSolved = 0, puzzlesSkipped = 0, hintsUsed = 0, puzzleHints = 0, weaponRight = false, motiveRight = false },
   { label = 'Normal', freeQuestions = 15, freeRooms = 4, multiplier = 1 } = {}
 ) {
   const killer = file.truth.killerId;
@@ -31,6 +32,8 @@ export function scoreAccusation(
     herrings && { label: `${herrings} red herring${herrings > 1 ? 's' : ''} cited`, points: -100 * herrings },
     questionsAsked > freeQuestions && { label: `${questionsAsked - freeQuestions} extra question${questionsAsked - freeQuestions > 1 ? "s" : ""}`, points: -15 * (questionsAsked - freeQuestions) },
     roomsSearched > freeRooms && { label: `${roomsSearched - freeRooms} extra room${roomsSearched - freeRooms > 1 ? "s" : ""} searched`, points: -40 * (roomsSearched - freeRooms) },
+    weaponRight && { label: 'Named the weapon', points: 150 },
+    motiveRight && { label: 'Knew the real motive', points: 150 },
     puzzlesSolved > 0 && { label: `${puzzlesSolved} puzzle${puzzlesSolved > 1 ? 's' : ''} cracked`, points: 40 * puzzlesSolved },
     puzzlesSkipped > 0 && { label: `${puzzlesSkipped} puzzle${puzzlesSkipped > 1 ? 's' : ''} given up`, points: -75 * puzzlesSkipped },
     hintsUsed > 0 && { label: `${hintsUsed} hunch${hintsUsed > 1 ? 'es' : ''} used`, points: -100 * hintsUsed },

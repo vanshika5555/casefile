@@ -6,6 +6,7 @@ import { earned, achievementById } from '../services/achievements.js';
 import { scoreAccusation } from '../services/scoring.js';
 import { DIFFICULTIES, DIFFICULTY_IDS, difficultyOf, MAX_HINTS, HINT_COST } from '../services/difficulty.js';
 import { nextHint } from '../services/hints.js';
+import { deductionOptions } from '../services/deduction.js';
 import { emitCase } from '../lib/realtime.js';
 import { User, avatarFor } from '../models/User.js';
 import { requireAuth, requireDb } from '../middleware/auth.js';
@@ -114,7 +115,9 @@ router.get('/:id/suspects/:sid', async (req, res) => {
   res.json({ ok: true, interrogation: { ...pub, suspectId: suspect.id } });
 });
 
-const askSchema = z.object({ question: z.string().trim().min(2, 'Ask something').max(400, 'Keep it under 400 characters') });
+const askSchema = z
+  .object({ question: z.string().trim().max(400, 'Keep it under 400 characters').optional().default(''), evidenceId: z.string().max(10).optional() })
+  .refine((b) => b.evidenceId || b.question.length >= 2, { message: 'Ask something', path: ['question'] });
 const asking = new Set();
 
 router.post('/:id/suspects/:sid/ask', validate(askSchema), async (req, res) => {
@@ -125,7 +128,13 @@ router.post('/:id/suspects/:sid/ask', validate(askSchema), async (req, res) => {
   if (asking.has(key)) throw new HttpError(429, 'Let them answer first.');
   asking.add(key);
   try {
-    const result = await ask({ caseDoc: doc, owner: doc.owner, suspect, question: req.body.question, limit: difficultyOf(doc).questions, by: req.auth.username });
+    let evidence = null;
+    if (req.body.evidenceId) {
+      if (!usableClueIds(doc).has(req.body.evidenceId)) throw new HttpError(400, 'You can only show evidence you have found and unlocked.');
+      evidence = doc.file.clues.find((c) => c.id === req.body.evidenceId);
+    }
+    const question = evidence ? `*lays “${evidence.title}” on the table* ${req.body.question || 'Explain this.'}` : req.body.question;
+    const result = await ask({ caseDoc: doc, owner: doc.owner, suspect, question, limit: difficultyOf(doc).questions, by: req.auth.username, evidence });
     emitCase(doc._id, 'ask', { by: req.auth.username, suspectId: suspect.id, suspect: suspect.name });
     res.json({ ok: true, interrogation: { ...result, suspectId: suspect.id } });
   } finally {
@@ -166,13 +175,16 @@ router.put('/:id/board', validate(boardSchema), async (req, res) => {
 const accuseSchema = z.object({
   suspectId: z.string().min(1).max(10),
   evidence: z.array(z.string().max(10)).min(1, 'Back your accusation with at least one clue').max(3, 'Pick your 3 strongest clues'),
+  weapon: z.string().max(4).optional(),
+  motive: z.string().max(4).optional(),
 });
 
 router.post('/:id/accuse', validate(accuseSchema), async (req, res) => {
   const doc = await loadCase(req);
   if (doc.status !== 'open') throw new HttpError(409, 'You have already made your accusation.');
   if (!doc.isHost) throw new HttpError(403, 'Only the host can name the killer. Cast your vote instead.');
-  const { suspectId, evidence } = req.body;
+  const { suspectId, evidence, weapon, motive } = req.body;
+  const options = deductionOptions(doc.daily ? `daily-${doc.daily}` : doc._id, doc.file);
   if (!doc.file.suspects.some((s) => s.id === suspectId)) throw notFound('No such suspect');
   const visible = usableClueIds(doc);
   const cited = [...new Set(evidence)].filter((id) => visible.has(id));
@@ -188,11 +200,13 @@ router.post('/:id/accuse', validate(accuseSchema), async (req, res) => {
     puzzlesSkipped: via.filter((v) => v === 'skipped').length,
     hintsUsed: doc.hints?.length || 0,
     puzzleHints: doc.lockHints?.length || 0,
+    weaponRight: weapon === options.answer.weapon,
+    motiveRight: motive === options.answer.motive,
   }, difficultyOf(doc));
 
   // atomic: only the first accusation wins, even if two requests race
   const status = result.correct ? 'solved' : 'failed';
-  const accusation = { suspectId, evidence: cited, ...result, at: new Date() };
+  const accusation = { suspectId, evidence: cited, weapon: weapon || null, motive: motive || null, ...result, at: new Date() };
   const { modifiedCount } = await Case.updateOne({ _id: doc._id, status: 'open' }, { $set: { status, accusation } });
   if (!modifiedCount) throw new HttpError(409, 'You have already made your accusation.');
   doc.status = status;

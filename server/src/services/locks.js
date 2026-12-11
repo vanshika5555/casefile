@@ -18,7 +18,7 @@ export function rng(seedStr) {
   };
 }
 
-const shuffle = (arr, r) => {
+export const shuffle = (arr, r) => {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(r() * (i + 1));

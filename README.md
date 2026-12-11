@@ -74,6 +74,11 @@ More than half the evidence in every case is locked behind one of twelve mini-ga
 
 Locks are generated deterministically from the case id (seeded RNG), only seeds and answers are stored (≈250 bytes per lock), and the public view never contains an answer or a seed. Wrong answers are rate-limited (12 per minute per lock). Solving earns +40; giving up forces the lock open for −75.
 
+## Evidence and deduction
+
+- **Lay evidence on the table.** In an interrogation, show any open exhibit. If it points at that suspect, they are caught: composure drops by at least 20 and they admit the truth behind one of their lies. Evidence that doesn't concern them is waved away. The rule is enforced on the server even if the model forgets it, and it costs one question.
+- **How, and why.** After naming the killer, pick the weapon and the real motive from four shuffled options each (+150 for each one right). The options are rebuilt from the case id, so the answer is never sent before the accusation.
+
 ## Difficulty and hunches
 
 | | Easy | Normal | Nightmare |
@@ -127,7 +132,7 @@ npm test                                            # unit tests (no database ne
 TEST_MONGO_URI=mongodb://localhost:27017/x npm test # + API tests against a real MongoDB
 ```
 
-Built on Node's own test runner (`node:test`) and supertest. 28 tests:
+Built on Node's own test runner (`node:test`) and supertest. 30 tests:
 
 - **Unit:** scoring (every rule, the floor, difficulty multipliers), puzzle locks (deterministic, no answer or seed ever in the public view, every fuse board solvable), hunches (escalate, never name the killer), achievements, case validation, daily keys.
 - **API:** refresh-token rotation and replay rejection, privacy between players, the truth file never leaking while a case is open, a full Nightmare game (puzzles, hunch, one accusation only, reveal, stats), the per-difficulty question limit, squad mode (invite code, 4-player cap, shared state, votes, host-only accusation, shared credit), and the daily case (one per player, identical puzzles, ranked board).
