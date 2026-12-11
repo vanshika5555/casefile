@@ -18,6 +18,7 @@ const caseSchema = new mongoose.Schema(
     unlocked: { type: mongoose.Schema.Types.Mixed, default: {} },
     difficulty: { type: String, enum: ['easy', 'normal', 'nightmare'], default: 'normal' },
     hints: { type: [{ _id: false, level: Number, kind: String, text: String, at: Date }], default: [] },
+    lockHints: { type: [String], default: [] }, // clue ids whose puzzle hint was taken
     pinned: { type: [String], default: [] },
     // squad mode: friends who joined with the invite code, and their votes
     members: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], default: [], index: true },

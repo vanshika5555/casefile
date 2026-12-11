@@ -1,4 +1,4 @@
-import Silhouette from './Silhouette.jsx';
+import { portraitUrl } from '../../lib/assets.js';
 
 const TIMELINE = [
   ['21:10', 'Dinner ends. Five guests remain.'],
@@ -29,7 +29,7 @@ export default function CaseScene() {
             <div className="docs grid grid-cols-3 gap-2 sm:gap-5">
               {/* victim */}
               <article className="doc rotate-[-2deg] bg-paper p-2 text-ink shadow-lg sm:p-3">
-                <Silhouette variant="dead" className="aspect-[5/6] w-full" />
+                <div className="relative aspect-[5/6] w-full overflow-hidden bg-ink"><img src={portraitUrl('m-old-1')} alt="Edmund Blackwood" loading="lazy" draggable="false" className="h-full w-full object-cover object-top grayscale contrast-125 brightness-75" /><div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(80,0,4,0.5),transparent_60%)]" /></div>
                 <div className="mt-2 font-type text-[10px] leading-tight sm:text-sm">
                   <div className="font-bold">EDMUND BLACKWOOD, 61</div>
                   <div className="text-blood">DECEASED · Host</div>

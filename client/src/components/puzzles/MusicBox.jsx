@@ -8,10 +8,11 @@ const NOTES = [
   { f: 587, c: '#3f5a3b' },
   { f: 659, c: '#5a3b5a' },
 ];
-const FIRST = 3;
 
-export default function MusicBox({ params, submit, busy }) {
+export default function MusicBox({ params, submit, busy, hint }) {
   const seq = params.seq;
+  const FIRST = Math.min(3, seq.length);
+  const slow = hint?.assist ? 1.7 : 1;
   const [round, setRound] = useState(FIRST);
   const [pos, setPos] = useState(0);
   const [active, setActive] = useState(-1);
@@ -33,9 +34,9 @@ export default function MusicBox({ params, submit, busy }) {
       if (!alive.current) return;
       setActive(seq[i]);
       tone(NOTES[seq[i]].f, 420, { type: 'triangle', vol: 0.14 });
-      await wait(450);
+      await wait(450 * slow);
       setActive(-1);
-      await wait(160);
+      await wait(160 * slow);
     }
     if (alive.current) setPhase('yours');
   };
@@ -78,7 +79,9 @@ export default function MusicBox({ params, submit, busy }) {
                 boxShadow: active === k ? '0 0 30px rgba(240,217,154,0.7)' : 'inset 0 -6px 12px rgba(0,0,0,0.6)',
                 transform: active === k ? 'translateY(4px)' : 'none',
               }}
-            />
+            >
+              {hint?.assist && <span className="block pt-24 font-type text-sm text-paper/80 sm:pt-32">{k + 1}</span>}
+            </button>
           ))}
         </div>
       </div>

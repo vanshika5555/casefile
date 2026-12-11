@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { Case } from '../models/Case.js';
-import { User, rankFor } from '../models/User.js';
+import { User, avatarFor, rankFor } from '../models/User.js';
 import { requireAuth, requireDb } from '../middleware/auth.js';
 import { dateKey } from '../services/daily.js';
 import { badRequest } from '../lib/httpError.js';
@@ -8,7 +8,7 @@ import { badRequest } from '../lib/httpError.js';
 const router = Router();
 router.use(requireDb, requireAuth);
 
-const person = (u) => u && { username: u.username, displayName: u.displayName, avatar: u.avatar };
+const person = (u) => u && { username: u.username, displayName: u.displayName, avatar: avatarFor(u) };
 
 /** tonight (or any past day): best score first, then fastest accusation */
 router.get('/daily', async (req, res) => {

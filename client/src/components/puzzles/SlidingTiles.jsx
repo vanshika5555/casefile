@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { roomUrl } from '../../lib/assets.js';
 
-const N = 3;
-const SOLVED = [...Array(N * N).keys()]; // 8 = blank
 
 function seeded(seed) {
   let a = seed >>> 0;
@@ -10,23 +8,26 @@ function seeded(seed) {
 }
 
 /** shuffle by random legal moves from the solved state, so it is always solvable */
-function scramble(seed) {
+function scramble(seed, N) {
+  const SOLVED = [...Array(N * N).keys()];
   const r = seeded(seed);
   const t = [...SOLVED];
   let blank = N * N - 1;
   let prev = -1;
-  for (let m = 0; m < 90; m++) {
+  for (let m = 0; m < 40 * N * N; m++) {
     const opts = [blank - N, blank + N, blank % N ? blank - 1 : -1, blank % N < N - 1 ? blank + 1 : -1].filter((i) => i >= 0 && i < N * N && i !== prev);
     const pick = opts[Math.floor(r() * opts.length)];
     [t[blank], t[pick]] = [t[pick], t[blank]];
     prev = blank;
     blank = pick;
   }
-  return t.join() === SOLVED.join() ? scramble(seed + 1) : t;
+  return t.join() === SOLVED.join() ? scramble(seed + 1, N) : t;
 }
 
-export default function SlidingTiles({ params, submit, busy }) {
-  const start = useMemo(() => scramble(params.seed), [params.seed]);
+export default function SlidingTiles({ params, submit, busy, hint }) {
+  const N = params.size || 3;
+  const SOLVED = useMemo(() => [...Array(N * N).keys()], [N]);
+  const start = useMemo(() => scramble(params.seed, N), [params.seed, N]);
   const [tiles, setTiles] = useState(start);
   const [moves, setMoves] = useState(0);
   const [peek, setPeek] = useState(false);
@@ -54,7 +55,7 @@ export default function SlidingTiles({ params, submit, busy }) {
         {peek ? (
           <img src={img} alt="" className="h-full w-full object-cover opacity-80" />
         ) : (
-          <div className="grid h-full w-full grid-cols-3 grid-rows-3 gap-[2px] bg-ink">
+          <div className="grid h-full w-full gap-[2px] bg-ink" style={{ gridTemplateColumns: `repeat(${N}, 1fr)`, gridTemplateRows: `repeat(${N}, 1fr)` }}>
             {tiles.map((tile, pos) =>
               tile === N * N - 1 && !done ? (
                 <div key={pos} className="bg-ink" />
@@ -63,13 +64,15 @@ export default function SlidingTiles({ params, submit, busy }) {
                   key={pos}
                   onClick={() => move(pos)}
                   aria-label={`Tile ${tile + 1}`}
-                  className="h-full w-full transition-transform active:scale-95"
+                  className="relative h-full w-full transition-transform active:scale-95"
                   style={{
                     backgroundImage: `url(${img})`,
                     backgroundSize: `${N * 100}% ${N * 100}%`,
                     backgroundPosition: `${((tile % N) / (N - 1)) * 100}% ${(Math.floor(tile / N) / (N - 1)) * 100}%`,
                   }}
-                />
+                >
+                  {hint?.assist && !done && <span className="absolute left-1 top-0.5 rounded-sm bg-ink/75 px-1 font-type text-xs text-paper">{tile + 1}</span>}
+                </button>
               )
             )}
           </div>

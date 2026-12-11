@@ -1,7 +1,20 @@
 import mongoose from 'mongoose';
+import { availablePortraits } from '../data/catalog.js';
 
 export const AVATAR_VARIANTS = ['plain', 'hat', 'bun', 'glasses'];
 export const AVATAR_TINTS = ['ash', 'blood', 'bile', 'brass', 'night'];
+export const AVATAR_PORTRAITS = availablePortraits().map((p) => p.id);
+
+/**
+ * Every detective shows a face. A painted portrait is stored once chosen; until then one is
+ * picked from the username so it never changes. 'none' means the player chose a silhouette.
+ */
+export function avatarFor(u) {
+  const a = { variant: 'plain', tint: 'ash', ...(u?.avatar?.toObject?.() || u?.avatar || {}) };
+  if (a.portrait && (a.portrait === 'none' || AVATAR_PORTRAITS.includes(a.portrait))) return a;
+  const h = [...String(u?.username || '')].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7);
+  return { ...a, portrait: AVATAR_PORTRAITS[h % AVATAR_PORTRAITS.length] };
+}
 
 const RANKS = [
   [100, 'Legend'],
@@ -26,6 +39,7 @@ const userSchema = new mongoose.Schema(
     avatar: {
       variant: { type: String, enum: AVATAR_VARIANTS, default: 'plain' },
       tint: { type: String, enum: AVATAR_TINTS, default: 'ash' },
+      portrait: { type: String, default: null }, // a portrait id, 'none' for a silhouette, null = derived
     },
     stats: {
       casesPlayed: { type: Number, default: 0 },
@@ -64,7 +78,7 @@ userSchema.set('toJSON', {
 /** fields anyone can see */
 userSchema.methods.toPublic = function () {
   const { id, username, displayName, bio, avatar, stats, rank, achievements, createdAt } = this.toJSON();
-  return { id, username, displayName, bio, avatar, stats, rank, achievements, createdAt };
+  return { id, username, displayName, bio, avatar: avatarFor({ username, avatar }), stats, rank, achievements, createdAt };
 };
 
 export const User = mongoose.model('User', userSchema);

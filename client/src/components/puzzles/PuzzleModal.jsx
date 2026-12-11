@@ -11,6 +11,8 @@ import MemoryPairs from './MemoryPairs.jsx';
 import MorseWall from './MorseWall.jsx';
 import MusicBox from './MusicBox.jsx';
 import TornLetter from './TornLetter.jsx';
+import HiddenObjects from './HiddenObjects.jsx';
+import WritingDesk from './WritingDesk.jsx';
 
 export const PUZZLE_NAMES = {
   code: 'Combination lock',
@@ -23,15 +25,29 @@ export const PUZZLE_NAMES = {
   morse: 'Tapping in the wall',
   musicbox: 'The music box',
   letter: 'The torn letter',
+  hidden: 'Left behind',
+  desk: 'The writing desk',
 };
 
-const GAMES = { code: CodeLock, cipher: CipherWheel, fingerprint: Fingerprint, slider: SlidingTiles, flashlight: FlashlightHunt, fuse: FuseBox, memory: MemoryPairs, morse: MorseWall, musicbox: MusicBox, letter: TornLetter };
+const GAMES = { code: CodeLock, cipher: CipherWheel, fingerprint: Fingerprint, slider: SlidingTiles, flashlight: FlashlightHunt, fuse: FuseBox, memory: MemoryPairs, morse: MorseWall, musicbox: MusicBox, letter: TornLetter, hidden: HiddenObjects, desk: WritingDesk };
 
 export default function PuzzleModal({ caseId, clue, onUnlocked, onClose }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [solved, setSolved] = useState(null); // unlocked clue
   const [confirmSkip, setConfirmSkip] = useState(false);
+  const [hint, setHint] = useState(null);
+  const [hintAsk, setHintAsk] = useState(false);
+
+  const takeHint = async () => {
+    setHintAsk(false);
+    try {
+      const d = await api(`/cases/${caseId}/clues/${clue.id}/hint`, { method: 'POST' });
+      setHint(d.hint);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
   const Game = GAMES[clue.lock.type];
 
   const call = useCallback(
@@ -89,14 +105,34 @@ export default function PuzzleModal({ caseId, clue, onUnlocked, onClose }) {
               </button>
             </div>
           ) : (
-            <Game params={clue.lock.params} submit={submit} busy={busy} />
+            <>
+              {hint && (
+                <div className="mb-6 animate-[fadein_0.5s_ease] rounded-sm border border-brass/50 bg-[#14110b] px-5 py-3 font-display text-lg italic text-paper">
+                  <span className="mr-2 font-type text-[10px] not-italic uppercase tracking-[0.3em] text-brass">Hint</span>
+                  {hint.text}
+                </div>
+              )}
+              <Game params={clue.lock.params} submit={submit} busy={busy} hint={hint} />
+            </>
           )}
         </div>
 
         {error && <p className="mt-4 text-center font-type text-sm text-blood-bright">{error}</p>}
 
         {!solved && (
-          <div className="mt-10 text-center">
+          <div className="mt-10 flex flex-col items-center gap-4 text-center">
+            {!hint &&
+              (hintAsk ? (
+                <span className="font-type text-xs text-smoke">
+                  Take a hint? <span className="text-brass">−25 points.</span>
+                  <button onClick={takeHint} className="ml-3 text-paper underline-offset-4 hover:underline">Yes</button>
+                  <button onClick={() => setHintAsk(false)} className="ml-3 text-smoke underline-offset-4 hover:underline">No</button>
+                </span>
+              ) : (
+                <button onClick={() => setHintAsk(true)} className="rounded-sm border border-brass/60 px-5 py-2 font-type text-[11px] uppercase tracking-[0.25em] text-brass hover:bg-brass hover:text-ink">
+                  Hint · −25
+                </button>
+              ))}
             {confirmSkip ? (
               <span className="font-type text-xs text-smoke">
                 Give up and force it open? <span className="text-blood-bright">−75 points.</span>{' '}

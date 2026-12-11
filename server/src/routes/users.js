@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { User, AVATAR_VARIANTS, AVATAR_TINTS } from '../models/User.js';
+import { User, AVATAR_VARIANTS, AVATAR_TINTS, AVATAR_PORTRAITS } from '../models/User.js';
 import { validate } from '../middleware/validate.js';
 import { requireAuth, requireDb } from '../middleware/auth.js';
 import { notFound } from '../lib/httpError.js';
@@ -13,7 +13,7 @@ const updateSchema = z
   .object({
     displayName: z.string().trim().min(2, 'At least 2 characters').max(30, 'At most 30 characters').optional(),
     bio: z.string().trim().max(160, 'At most 160 characters').optional(),
-    avatar: z.object({ variant: z.enum(AVATAR_VARIANTS), tint: z.enum(AVATAR_TINTS) }).optional(),
+    avatar: z.object({ variant: z.enum(AVATAR_VARIANTS), tint: z.enum(AVATAR_TINTS), portrait: z.enum([...AVATAR_PORTRAITS, 'none']).nullable().optional() }).optional(),
   })
   .strict();
 

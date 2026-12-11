@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { chime, click } from '../../lib/sfx.js';
 
-export default function TornLetter({ params, submit, busy }) {
+export default function TornLetter({ params, submit, busy, hint }) {
   const [strips, setStrips] = useState(params.strips);
   const [sel, setSel] = useState(null);
   const done = strips.every((s, i) => s.k === i);
@@ -32,7 +32,7 @@ export default function TornLetter({ params, submit, busy }) {
           <button
             key={s.k}
             onClick={() => pick(i)}
-            className={`block w-full bg-[#d9ccb2] px-6 py-3 text-left font-display text-xl italic text-ink shadow-lg transition-all duration-200 ${sel === i ? 'translate-x-3 ring-2 ring-blood-bright' : 'hover:translate-x-1'} ${done ? 'ring-0' : ''}`}
+            className={`block w-full bg-[#d9ccb2] px-6 py-3 text-left font-display text-xl italic text-ink shadow-lg transition-all duration-200 ${sel === i ? 'translate-x-3 ring-2 ring-blood-bright' : 'hover:translate-x-1'} ${done ? 'ring-0' : ''} ${hint?.assist && s.k === 0 && !done ? 'shadow-[0_0_24px_rgba(255,200,90,0.6)]' : ''}`}
             style={{
               transform: done ? 'none' : `rotate(${((s.k * 37) % 5) - 2}deg)`,
               clipPath: 'polygon(0 6%, 4% 0, 12% 8%, 22% 1%, 35% 7%, 48% 0, 61% 6%, 75% 1%, 88% 7%, 100% 2%, 100% 94%, 92% 100%, 80% 93%, 66% 99%, 52% 92%, 38% 100%, 25% 93%, 12% 99%, 3% 93%, 0 100%)',

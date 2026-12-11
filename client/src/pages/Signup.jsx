@@ -3,12 +3,12 @@ import { Link, Navigate, useNavigate } from 'react-router';
 import { useAuth } from '../context/AuthContext.jsx';
 import AuthLayout from '../components/auth/AuthLayout.jsx';
 import Field from '../components/auth/Field.jsx';
-import AvatarPicker from '../components/auth/AvatarPicker.jsx';
+import AvatarPicker, { randomPortrait } from '../components/auth/AvatarPicker.jsx';
 
 export default function Signup() {
   const { register, isAuthed } = useAuth();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ username: '', displayName: '', email: '', password: '', avatar: { variant: 'plain', tint: 'ash' } });
+  const [form, setForm] = useState({ username: '', displayName: '', email: '', password: '', avatar: { variant: 'plain', tint: 'ash', portrait: randomPortrait() } });
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);

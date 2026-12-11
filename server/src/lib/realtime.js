@@ -5,7 +5,7 @@
 import mongoose from 'mongoose';
 import { verifyAccess } from './tokens.js';
 import { Case } from '../models/Case.js';
-import { User } from '../models/User.js';
+import { User, avatarFor } from '../models/User.js';
 
 let io = null;
 const room = (caseId) => `case:${caseId}`;
@@ -34,7 +34,7 @@ export function attachRealtime(server) {
       try {
         const p = verifyAccess(token);
         const u = await User.findById(p.sub).select('username displayName avatar').lean();
-        if (u) socket.data.user = { id: String(u._id), username: u.username, displayName: u.displayName, avatar: u.avatar };
+        if (u) socket.data.user = { id: String(u._id), username: u.username, displayName: u.displayName, avatar: avatarFor(u) };
       } catch {
         /* expired or bad token: stay anonymous */
       }

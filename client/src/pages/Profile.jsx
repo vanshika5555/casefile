@@ -34,7 +34,7 @@ function EditPanel({ user, onDone }) {
     setBusy(true);
     setErrors({});
     try {
-      await updateProfile({ displayName: form.displayName, bio: form.bio, avatar: { variant: form.avatar.variant, tint: form.avatar.tint } });
+      await updateProfile({ displayName: form.displayName, bio: form.bio, avatar: { variant: form.avatar.variant || 'plain', tint: form.avatar.tint || 'ash', portrait: form.avatar.portrait || null } });
       onDone();
     } catch (err) {
       setErrors(Object.keys(err.fields || {}).length ? err.fields : { _: err.message });

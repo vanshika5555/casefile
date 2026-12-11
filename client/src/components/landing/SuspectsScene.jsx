@@ -1,10 +1,10 @@
-import Silhouette from './Silhouette.jsx';
+import { portraitUrl } from '../../lib/assets.js';
 
 const SUSPECTS = [
-  { name: 'Vera Holloway', role: 'The Widow', quote: 'I was asleep by ten. I took something to help me sleep.', variant: 'bun', tint: '#1a1614' },
-  { name: 'Felix Crane', role: 'The Business Partner', quote: 'I left before eleven. Ask anyone.', variant: 'hat', tint: '#1f1416', lie: true },
-  { name: 'Dr. Anand Mehra', role: 'The Family Doctor', quote: 'He was in perfect health. I examined him last week.', variant: 'glasses', tint: '#16191a' },
-  { name: 'Rosa Lin', role: 'The Housekeeper', quote: "I didn't hear anything. I never hear anything. Not anymore.", variant: 'plain', tint: '#191614' },
+  { name: 'Vera Holloway', role: 'The Widow', quote: 'I was asleep by ten. I took something to help me sleep.', portrait: 'f-mid-1' },
+  { name: 'Felix Crane', role: 'The Business Partner', quote: 'I left before eleven. Ask anyone.', portrait: 'm-mid-1', lie: true },
+  { name: 'Dr. Anand Mehra', role: 'The Family Doctor', quote: 'He was in perfect health. I examined him last week.', portrait: 'm-mid-2' },
+  { name: 'Rosa Lin', role: 'The Housekeeper', quote: "I didn't hear anything. I never hear anything. Not anymore.", portrait: 'f-mid-2' },
 ];
 
 export default function SuspectsScene() {
@@ -23,7 +23,11 @@ export default function SuspectsScene() {
         <div className="sus-track flex w-max gap-5 px-6 sm:gap-8 sm:px-[max(2.5rem,calc((100vw-72rem)/2+2.5rem))]">
           {SUSPECTS.map((s) => (
             <article key={s.name} className="sus-card relative w-[min(72vw,300px)] shrink-0 rounded-sm border border-ash bg-soot p-4 shadow-2xl">
-              <Silhouette variant={s.variant} tint={s.tint} eyes={!!s.lie} eyesClass="liar-eyes" className="aspect-[5/6] w-full rounded-sm" />
+              <div className="relative aspect-[5/6] w-full overflow-hidden rounded-sm bg-ink">
+                <img src={portraitUrl(s.portrait)} alt={s.name} loading="lazy" draggable="false" className={`h-full w-full object-cover object-top ${s.lie ? 'contrast-110' : 'grayscale-[0.35]'}`} />
+                <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(7,7,7,0.75),transparent_45%)]" />
+                {s.lie && <div className="liar-eyes pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_38%,rgba(196,20,31,0.28),transparent_45%)]" />}
+              </div>
               <div className="mt-4 font-display text-2xl">{s.name}</div>
               <div className="font-type text-xs uppercase tracking-widest text-smoke">{s.role}</div>
               <div className="relative mt-4 rounded-sm bg-ash/70 p-3 font-type text-sm text-paper-dim">

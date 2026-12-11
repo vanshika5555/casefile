@@ -55,7 +55,7 @@ The core design problem is keeping an LLM consistent across a whole investigatio
 
 ## Puzzle locks
 
-More than half the evidence in every case is locked behind one of ten mini-games:
+More than half the evidence in every case is locked behind one of twelve mini-games. Each scales with the case difficulty (Easy → Nightmare: bigger fuse boards, longer tunes, a 4×4 photo puzzle, fainter hidden objects), and each has one hint for −25 points that switches on an assist (outlined fuse path, numbered tiles, a peek at the photographs, a brighter lamp):
 
 | Puzzle | How it works | Verified |
 | --- | --- | --- |
@@ -69,6 +69,8 @@ More than half the evidence in every case is locked behind one of ten mini-games
 | Tapping in the wall | a word blinked and beeped in Morse; decode it with the torn chart | server |
 | The music box | repeat a growing 6-note tune (Simon-style, WebAudio) | client |
 | The torn letter | swap torn strips of a letter from the victim back into order | client |
+| Left behind | hidden-object search: find the listed items drawn into the room painting, with decoys | client |
+| The writing desk | inspect a book, photograph, envelope, drawer and painting; a riddle says which one holds the word | server |
 
 Locks are generated deterministically from the case id (seeded RNG), only seeds and answers are stored (≈250 bytes per lock), and the public view never contains an answer or a seed. Wrong answers are rate-limited (12 per minute per lock). Solving earns +40; giving up forces the lock open for −75.
 
@@ -125,7 +127,7 @@ npm test                                            # unit tests (no database ne
 TEST_MONGO_URI=mongodb://localhost:27017/x npm test # + API tests against a real MongoDB
 ```
 
-Built on Node's own test runner (`node:test`) and supertest. 26 tests:
+Built on Node's own test runner (`node:test`) and supertest. 28 tests:
 
 - **Unit:** scoring (every rule, the floor, difficulty multipliers), puzzle locks (deterministic, no answer or seed ever in the public view, every fuse board solvable), hunches (escalate, never name the killer), achievements, case validation, daily keys.
 - **API:** refresh-token rotation and replay rejection, privacy between players, the truth file never leaking while a case is open, a full Nightmare game (puzzles, hunch, one accusation only, reveal, stats), the per-difficulty question limit, squad mode (invite code, 4-player cap, shared state, votes, host-only accusation, shared credit), and the daily case (one per player, identical puzzles, ranked board).

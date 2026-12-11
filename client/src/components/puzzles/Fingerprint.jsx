@@ -13,7 +13,8 @@ function Print({ paths, rotate = 0, className = '' }) {
   );
 }
 
-export default function Fingerprint({ params, submit, busy }) {
+export default function Fingerprint({ params, submit, busy, hint }) {
+  const ruledOut = hint?.data?.ruledOut || [];
   const [wrong, setWrong] = useState([]);
   const pick = async (i) => {
     if (busy || wrong.includes(i)) return;
@@ -33,9 +34,10 @@ export default function Fingerprint({ params, submit, busy }) {
             key={i}
             onClick={() => pick(i)}
             disabled={busy}
-            className={`relative w-20 border-4 transition sm:w-28 ${wrong.includes(i) ? 'border-blood opacity-40' : 'border-[#e9e1cf] hover:-translate-y-1 hover:border-blood-bright'}`}
+            className={`relative w-20 border-4 transition sm:w-28 ${wrong.includes(i) || ruledOut.includes(i) ? 'border-blood opacity-40' : 'border-[#e9e1cf] hover:-translate-y-1 hover:border-blood-bright'}`}
           >
             <Print paths={paths} rotate={params.rotations[i + 1]} className="w-full" />
+            <span className="absolute left-1 top-0.5 font-type text-[11px] font-bold text-ink/70">{i + 1}</span>
             {wrong.includes(i) && <span className="absolute inset-0 flex items-center justify-center font-display text-5xl text-blood">✕</span>}
           </button>
         ))}

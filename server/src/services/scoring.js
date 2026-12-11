@@ -12,7 +12,7 @@
 export function scoreAccusation(
   file,
   { suspectId, evidence },
-  { questionsAsked, roomsSearched, puzzlesSolved = 0, puzzlesSkipped = 0, hintsUsed = 0 },
+  { questionsAsked, roomsSearched, puzzlesSolved = 0, puzzlesSkipped = 0, hintsUsed = 0, puzzleHints = 0 },
   { label = 'Normal', freeQuestions = 15, freeRooms = 4, multiplier = 1 } = {}
 ) {
   const killer = file.truth.killerId;
@@ -34,6 +34,7 @@ export function scoreAccusation(
     puzzlesSolved > 0 && { label: `${puzzlesSolved} puzzle${puzzlesSolved > 1 ? 's' : ''} cracked`, points: 40 * puzzlesSolved },
     puzzlesSkipped > 0 && { label: `${puzzlesSkipped} puzzle${puzzlesSkipped > 1 ? 's' : ''} given up`, points: -75 * puzzlesSkipped },
     hintsUsed > 0 && { label: `${hintsUsed} hunch${hintsUsed > 1 ? 'es' : ''} used`, points: -100 * hintsUsed },
+    puzzleHints > 0 && { label: `${puzzleHints} puzzle hint${puzzleHints > 1 ? 's' : ''}`, points: -25 * puzzleHints },
   ].filter(Boolean);
 
   const base = Math.max(100, breakdown.reduce((n, b) => n + b.points, 0));

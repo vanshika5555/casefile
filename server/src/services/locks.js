@@ -64,9 +64,9 @@ export function fingerprintPaths(shapeSeed, jitterSeed) {
   return paths;
 }
 
-export const PUZZLE_TYPES = ['code', 'cipher', 'slider', 'fingerprint', 'flashlight', 'fuse', 'memory', 'morse', 'musicbox', 'letter'];
+export const PUZZLE_TYPES = ['code', 'cipher', 'slider', 'fingerprint', 'flashlight', 'fuse', 'memory', 'morse', 'musicbox', 'letter', 'hidden', 'desk'];
 // skill puzzles, verified client-side
-export const CLIENT_SOLVED = new Set(['slider', 'flashlight', 'fuse', 'memory', 'musicbox', 'letter']);
+export const CLIENT_SOLVED = new Set(['slider', 'flashlight', 'fuse', 'memory', 'musicbox', 'letter', 'hidden']);
 
 const MORSE = { A: '.-', B: '-...', C: '-.-.', D: '-..', E: '.', F: '..-.', G: '--.', H: '....', I: '..', J: '.---', K: '-.-', L: '.-..', M: '--', N: '-.', O: '---', P: '.--.', Q: '--.-', R: '.-.', S: '...', T: '-', U: '..-', V: '...-', W: '.--', X: '-..-', Y: '-.--', Z: '--..' };
 const MORSE_WORDS = ['GRAVE', 'BLOOD', 'KNIFE', 'TOMB', 'CRYPT', 'HELP', 'LIAR', 'POISON', 'GUILT', 'SHADOW', 'DEAD', 'WATCH', 'RUN', 'CELLAR', 'NOOSE'];
@@ -74,8 +74,7 @@ const MORSE_WORDS = ['GRAVE', 'BLOOD', 'KNIFE', 'TOMB', 'CRYPT', 'HELP', 'LIAR',
 const N = 1, E = 2, S = 4, W = 8;
 const dirBit = (dr, dc) => (dr === -1 ? N : dr === 1 ? S : dc === 1 ? E : W);
 /** a rotate-the-tiles circuit: one guaranteed route from the left edge to the right edge */
-function fuseBoard(r) {
-  const rows = 4, cols = 5;
+function fuseBoard(r, rows = 4, cols = 5) {
   const tiles = Array(rows * cols).fill(0);
   const startRow = Math.floor(r() * rows);
   let row = startRow, from = W;
@@ -101,10 +100,41 @@ function fuseBoard(r) {
 }
 
 const LETTERS = [
-  (v) => ['If you are reading this,', 'then I was right to be afraid.', 'Someone in this house', 'wants me gone before morning.', `— ${v}`],
-  (v) => ['I know what you took.', 'I have the proof locked away', 'and tonight I will say it', 'in front of all of them.', `— ${v}`],
-  (v) => ['Burn this once you read it.', 'Meet me where no one walks', 'after the clocks strike late.', 'Come alone. Tell no one.', `— ${v}`],
-  (v) => ['They smile at dinner', 'and count the days until the will.', 'I have changed it again.', 'Let them find out the hard way.', `— ${v}`],
+  (v) => ['If you are reading this,', 'then I was right to be afraid.', 'Someone in this house', 'wants me gone before morning.', 'Do not trust the quiet ones.', `— ${v}`],
+  (v) => ['I know what you took.', 'I have the proof locked away', 'and tonight I will say it', 'in front of all of them.', 'Let them try to stop me.', `— ${v}`],
+  (v) => ['Burn this once you read it.', 'Meet me where no one walks', 'after the clocks strike late.', 'Come alone. Tell no one.', 'Bring what you promised.', `— ${v}`],
+  (v) => ['They smile at dinner', 'and count the days until the will.', 'I have changed it again.', 'Let them find out the hard way.', 'The lawyer comes at nine.', `— ${v}`],
+];
+
+/* difficulty knobs for the mini-games themselves */
+export const LEVELS = {
+  easy: { fuse: [3, 4], faces: 4, morseMax: 4, notes: 4, strips: 4, slider: 3, spots: 2, beam: 1.4, hidden: 3, hiddenSize: 0.075, hiddenAlpha: 0.8, deskObjects: 3, bookPages: 3 },
+  normal: { fuse: [4, 5], faces: 5, morseMax: 5, notes: 6, strips: 5, slider: 3, spots: 3, beam: 1, hidden: 5, hiddenSize: 0.055, hiddenAlpha: 0.6, deskObjects: 5, bookPages: 5 },
+  nightmare: { fuse: [5, 6], faces: 6, morseMax: 9, notes: 8, strips: 6, slider: 4, spots: 4, beam: 0.75, hidden: 6, hiddenSize: 0.042, hiddenAlpha: 0.42, deskObjects: 5, bookPages: 7 },
+};
+
+const HIDDEN_ITEMS = ['key', 'ring', 'knife', 'glasses', 'watch', 'feather', 'skull', 'candle', 'coin', 'bottle', 'scissors', 'spoon'];
+export const HIDDEN_NAMES = { key: 'a brass key', ring: 'a wedding ring', knife: 'a small knife', glasses: 'reading glasses', watch: 'a pocket watch', feather: 'a quill feather', skull: 'a tiny skull', candle: 'a candle stub', coin: 'an old coin', bottle: 'a poison bottle', scissors: 'scissors', spoon: 'a silver spoon' };
+
+const DESK_WORDS = ['ASHES', 'RAVEN', 'MIDNIGHT', 'LANTERN', 'THORN', 'VELVET', 'HOLLOW', 'EMBER', 'WIDOW', 'CROWN', 'MARROW', 'SILENCE', 'ORCHID', 'CINDER', 'GALLOWS', 'FROST'];
+const DESK_OBJECTS = ['book', 'photo', 'envelope', 'drawer', 'painting'];
+export const DESK_NAMES = { book: 'the book', photo: 'the photograph', envelope: 'the envelope', drawer: 'the desk drawer', painting: 'the painting' };
+const DESK_RIDDLES = {
+  book: ['Read the last page of the book on the desk.', 'The answer is written where the story ends.', 'Where every tale falls silent, the word waits.'],
+  photo: ['Turn the photograph over.', 'A face hides the word on its other side.', 'Smiles keep their secrets behind them.'],
+  envelope: ['Open the envelope and read the letter.', 'The answer was sealed and never sent.', 'Words that never reached their reader.'],
+  drawer: ['Look under the false bottom of the drawer.', 'The drawer is deeper than it looks.', 'Beneath what is kept, something is hidden.'],
+  painting: ['Look behind the painting.', 'The wall behind the portrait remembers.', 'Where the old man watches, look past him.'],
+};
+const BOOK_LINES = [
+  'The house was quiet the night it happened.',
+  'No one heard the door. Everyone heard the scream.',
+  'The candles burned down to nothing.',
+  'Some names are written only once.',
+  'The clock in the hall stopped at the worst hour.',
+  'Rain filled the footprints by morning.',
+  'Every guest had a reason to lie.',
+  'A letter was burned, but not all of it.',
 ];
 
 const caesar = (text, k) =>
@@ -120,7 +150,8 @@ function codeSources(file) {
 }
 
 /** build the locks for a case: { [clueId]: { type, prompt, params, answer } } */
-export function generateLocks(caseId, file, lockDelta = 0) {
+export function generateLocks(caseId, file, lockDelta = 0, level = 'normal') {
+  const L = LEVELS[level] || LEVELS.normal;
   const r = rng(String(caseId));
   const clues = [...file.clues].sort((a, b) => a.id.localeCompare(b.id));
   const lockCount = Math.min(clues.length - 1, Math.max(2, Math.min(6, Math.max(3, Math.ceil(clues.length * 0.6))) + lockDelta));
@@ -135,6 +166,7 @@ export function generateLocks(caseId, file, lockDelta = 0) {
     let type = types[i % types.length];
     if (type === 'code' && !codes.length) type = 'cipher';
     if (type === 'memory' && faces.length < 4) type = 'morse';
+    if (type === 'hidden' && !clue.roomId) type = 'desk';
     const seed = Math.floor(r() * 1e9);
 
     if (type === 'code') {
@@ -159,11 +191,12 @@ export function generateLocks(caseId, file, lockDelta = 0) {
         answer: String(correct),
       };
     } else if (type === 'fuse') {
-      locks[clue.id] = { type, prompt: 'The fuse box is dead. Turn the burnt tiles until the current runs from the left terminal to the right.', params: fuseBoard(r), answer: 'solved' };
+      locks[clue.id] = { type, prompt: 'The fuse box is dead. Turn the burnt tiles until the current runs from the left terminal to the right.', params: fuseBoard(r, L.fuse[0], L.fuse[1]), answer: 'solved' };
     } else if (type === 'memory') {
-      locks[clue.id] = { type, prompt: 'A drawer of photographs, face down. Match every pair before the candle burns out.', params: { faces: faces.slice(0, 6), seed }, answer: 'solved' };
+      locks[clue.id] = { type, prompt: 'A drawer of photographs, face down. Match every pair before the candle burns out.', params: { faces: faces.slice(0, L.faces), seed }, answer: 'solved' };
     } else if (type === 'morse') {
-      const word = MORSE_WORDS[Math.floor(r() * MORSE_WORDS.length)];
+      const pool = MORSE_WORDS.filter((w) => w.length <= L.morseMax && (level !== 'nightmare' || w.length >= 5));
+      const word = pool[Math.floor(r() * pool.length)];
       locks[clue.id] = {
         type,
         prompt: 'Something is tapping inside the wall. Long and short. Write down what it spells.',
@@ -171,18 +204,54 @@ export function generateLocks(caseId, file, lockDelta = 0) {
         answer: word,
       };
     } else if (type === 'musicbox') {
-      const seq = Array.from({ length: 6 }, () => Math.floor(r() * 5));
+      const seq = Array.from({ length: L.notes }, () => Math.floor(r() * 5));
       locks[clue.id] = { type, prompt: 'A music box plays a broken tune. Play it back, note for note, and the false bottom opens.', params: { seq }, answer: 'solved' };
     } else if (type === 'letter') {
-      const lines = LETTERS[Math.floor(r() * LETTERS.length)](victimFirst);
+      const full = LETTERS[Math.floor(r() * LETTERS.length)](victimFirst);
+      const lines = [...full.slice(0, L.strips - 1), full.at(-1)];
       let order = shuffle(lines.map((_, k) => k), r);
       if (order.every((v, k) => v === k)) order = [...order.slice(1), order[0]];
       locks[clue.id] = { type, prompt: 'A letter, torn into strips and stuffed in the grate. Put the strips back in order.', params: { strips: order.map((k) => ({ k, text: lines[k] })) }, answer: 'solved' };
     } else if (type === 'slider') {
-      locks[clue.id] = { type, prompt: 'A photograph torn into pieces. Put it back together.', params: { roomId: clue.roomId, seed }, answer: 'solved' };
+      locks[clue.id] = { type, prompt: 'A photograph torn into pieces. Put it back together.', params: { roomId: clue.roomId, seed, size: L.slider }, answer: 'solved' };
+    } else if (type === 'hidden') {
+      const pick = shuffle(HIDDEN_ITEMS, r);
+      const targets = pick.slice(0, L.hidden);
+      const decoys = pick.slice(L.hidden, L.hidden + 3);
+      // spread items over a jittered grid so nothing overlaps
+      const cells = shuffle(Array.from({ length: 24 }, (_, k) => k), r);
+      const place = (id, k) => ({ id, x: ((cells[k] % 6) + 0.2 + r() * 0.6) / 6, y: 0.12 + ((Math.floor(cells[k] / 6) + 0.2 + r() * 0.6) / 4) * 0.8, rot: Math.round(r() * 360), s: L.hiddenSize * (0.85 + r() * 0.3) });
+      const items = [...targets, ...decoys].map(place);
+      locks[clue.id] = {
+        type,
+        prompt: `Things were left behind in ${clue.roomId === 'cellar' ? 'the dark of the cellar' : 'this room'}. Find every object on the list.`,
+        params: { roomId: clue.roomId, items, find: targets, alpha: L.hiddenAlpha },
+        answer: 'solved',
+      };
+    } else if (type === 'desk') {
+      const objs = shuffle(DESK_OBJECTS, r).slice(0, L.deskObjects);
+      const target = objs[Math.floor(r() * objs.length)];
+      const words = shuffle(DESK_WORDS, r);
+      const pages = shuffle(BOOK_LINES, r).slice(0, L.bookPages - 1);
+      const objects = objs.map((kind, k) => {
+        const word = words[k];
+        if (kind === 'book') return { kind, pages: [...pages, `…and the last word she wrote was ${word}.`] };
+        if (kind === 'photo') return { kind, back: `${word} — ${1900 + Math.floor(r() * 50)}` };
+        if (kind === 'envelope') return { kind, letter: `My dear, if anything happens, remember: ${word}.` };
+        if (kind === 'drawer') return { kind, note: word };
+        return { kind, behind: word };
+      });
+      const tier = level === 'easy' ? 0 : level === 'nightmare' ? 2 : 1;
+      locks[clue.id] = {
+        type,
+        prompt: `A writing desk, left exactly as it was. ${DESK_RIDDLES[target][tier]}`,
+        params: { objects },
+        answer: words[objs.indexOf(target)],
+        target,
+      };
     } else {
-      const spots = Array.from({ length: 3 }, () => ({ x: 0.1 + r() * 0.8, y: 0.15 + r() * 0.7 }));
-      locks[clue.id] = { type: 'flashlight', prompt: 'Something glints in the dark. Find all three.', params: { roomId: clue.roomId, spots }, answer: 'solved' };
+      const spots = Array.from({ length: L.spots }, () => ({ x: 0.1 + r() * 0.8, y: 0.15 + r() * 0.7 }));
+      locks[clue.id] = { type: 'flashlight', prompt: `Something glints in the dark. Find all ${['', 'one', 'two', 'three', 'four'][L.spots]}.`, params: { roomId: clue.roomId, spots, beam: L.beam }, answer: 'solved' };
     }
   });
   return locks;
@@ -192,6 +261,66 @@ export function generateLocks(caseId, file, lockDelta = 0) {
 export function checkAnswer(lock, answer) {
   if (CLIENT_SOLVED.has(lock.type)) return answer === 'solved';
   return String(answer).trim().toUpperCase() === String(lock.answer).toUpperCase();
+}
+
+/** which tiles carry the current on a solved fuse board (for the hint) */
+function fusePath({ rows, cols, startRow, endRow, tiles }) {
+  const N = 1, E = 2, S = 4, W = 8;
+  const DIRS = [[N, -1, 0, S], [E, 0, 1, W], [S, 1, 0, N], [W, 0, -1, E]];
+  const prev = new Map();
+  const q = [[startRow, 0, W, -1]];
+  const seen = new Set();
+  while (q.length) {
+    const [r, c, need, from] = q.shift();
+    if (c >= cols) {
+      if (r !== endRow) continue;
+      const path = [];
+      for (let k = from; k !== -1; k = prev.get(k)) path.push(k);
+      return path;
+    }
+    if (r < 0 || r >= rows || c < 0) continue;
+    const k = r * cols + c;
+    if (!(tiles[k] & need) || seen.has(k)) continue;
+    seen.add(k);
+    prev.set(k, from);
+    for (const [b, dr, dc, opp] of DIRS) if (tiles[k] & b && b !== need) q.push([r + dr, c + dc, opp, k]);
+  }
+  return [];
+}
+
+/** one hint per puzzle: words, plus an assist the game can switch on. Never the answer outright. */
+export function hintFor(lock, clue) {
+  const p = lock.params;
+  switch (lock.type) {
+    case 'code':
+      return { text: `The first two digits are ${lock.answer[0]} and ${lock.answer[1]}.` };
+    case 'cipher':
+      return { text: `The note begins with the word “${clue.title.split(' ')[0].toUpperCase()}”. Turn the wheel until that word appears.` };
+    case 'fingerprint': {
+      const wrong = [0, 1, 2, 3].filter((k) => String(k) !== lock.answer).slice(0, 2);
+      return { text: `It is not print ${wrong[0] + 1}, and it is not print ${wrong[1] + 1}.`, data: { ruledOut: wrong } };
+    }
+    case 'morse':
+      return { text: `The word has ${lock.answer.length} letters and starts with ${lock.answer[0]}.` };
+    case 'desk':
+      return { text: `Look closely at ${DESK_NAMES[lock.target]}.` };
+    case 'slider':
+      return { text: 'Numbers are now painted on the pieces. Put them in order, left to right, top to bottom.', assist: true };
+    case 'flashlight':
+      return { text: 'Your lamp burns brighter, and the glints pulse harder.', assist: true };
+    case 'fuse':
+      return { text: 'The tiles that must carry the current are now outlined. Turn only those.', assist: true, data: { path: fusePath(p) } };
+    case 'memory':
+      return { text: 'Every photograph flips over for three seconds. Remember where they are.', assist: true };
+    case 'musicbox':
+      return { text: 'The keys are numbered now, and the tune plays slower.', assist: true };
+    case 'letter':
+      return { text: `The first line reads: “${p.strips.find((x) => x.k === 0).text}”`, assist: true };
+    case 'hidden':
+      return { text: 'For a moment, everything on the list shimmers.', assist: true };
+    default:
+      return { text: 'Look again, slowly.' };
+  }
 }
 
 /** the part of a lock the player may see — fingerprints are drawn here so seeds never leave the server */

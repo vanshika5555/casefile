@@ -1,13 +1,13 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import { Case, toPublicCase, buildReveal, visibleClue, usableClueIds } from '../models/Case.js';
-import { generateLocks, checkAnswer } from '../services/locks.js';
+import { generateLocks, checkAnswer, hintFor } from '../services/locks.js';
 import { earned, achievementById } from '../services/achievements.js';
 import { scoreAccusation } from '../services/scoring.js';
 import { DIFFICULTIES, DIFFICULTY_IDS, difficultyOf, MAX_HINTS, HINT_COST } from '../services/difficulty.js';
 import { nextHint } from '../services/hints.js';
 import { emitCase } from '../lib/realtime.js';
-import { User } from '../models/User.js';
+import { User, avatarFor } from '../models/User.js';
 import { requireAuth, requireDb } from '../middleware/auth.js';
 import { generateCase } from '../services/caseGenerator.js';
 import { env } from '../config/env.js';
@@ -75,7 +75,7 @@ async function loadCase(req) {
   doc.isHost = String(doc.owner) === me;
   // cases created before puzzles existed get their locks on first open
   if (!doc.locks) {
-    doc.locks = generateLocks(doc.daily ? `daily-${doc.daily}` : doc._id, doc.file, difficultyOf(doc).lockDelta);
+    doc.locks = generateLocks(doc.daily ? `daily-${doc.daily}` : doc._id, doc.file, difficultyOf(doc).lockDelta, doc.difficulty || 'normal');
     await Case.updateOne({ _id: doc._id }, { $set: { locks: doc.locks } });
   }
   doc.unlocked ||= {};
@@ -187,6 +187,7 @@ router.post('/:id/accuse', validate(accuseSchema), async (req, res) => {
     puzzlesSolved: via.filter((v) => v === 'solved').length,
     puzzlesSkipped: via.filter((v) => v === 'skipped').length,
     hintsUsed: doc.hints?.length || 0,
+    puzzleHints: doc.lockHints?.length || 0,
   }, difficultyOf(doc));
 
   // atomic: only the first accusation wins, even if two requests race
@@ -266,7 +267,7 @@ async function squadMembers(doc) {
   return ids
     .map((id) => users.find((u) => String(u._id) === String(id)))
     .filter(Boolean)
-    .map((u) => ({ id: String(u._id), username: u.username, displayName: u.displayName, avatar: u.avatar, host: String(u._id) === String(doc.owner) }));
+    .map((u) => ({ id: String(u._id), username: u.username, displayName: u.displayName, avatar: avatarFor(u), host: String(u._id) === String(doc.owner) }));
 }
 
 // ── squad mode ───────────────────────────────────────────────
@@ -335,6 +336,19 @@ router.post('/:id/hint', async (req, res) => {
 // ── puzzles ──────────────────────────────────────────────────
 const unlockSchema = z.object({ answer: z.string().max(40).optional(), skip: z.boolean().optional() });
 const attempts = new Map(); // `${case}:${clue}` → timestamps of wrong answers
+
+/** one hint per puzzle, −25 points; asking again is free and returns the same hint */
+router.post('/:id/clues/:clueId/hint', async (req, res) => {
+  const doc = await loadCase(req);
+  if (doc.status !== 'open') throw new HttpError(409, 'This case is closed.');
+  const clue = doc.file.clues.find((c) => c.id === req.params.clueId);
+  const lock = doc.locks?.[req.params.clueId];
+  if (!clue || !lock) throw notFound('No such locked exhibit');
+  if (doc.unlocked?.[clue.id]) throw new HttpError(409, 'Already open.');
+  const first = !(doc.lockHints || []).includes(clue.id);
+  if (first) await Case.updateOne({ _id: doc._id }, { $addToSet: { lockHints: clue.id } });
+  res.json({ ok: true, hint: hintFor(lock, clue), charged: first, cost: 25 });
+});
 
 router.post('/:id/clues/:clueId/unlock', validate(unlockSchema), async (req, res) => {
   const doc = await loadCase(req);

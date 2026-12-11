@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { roomUrl } from '../../lib/assets.js';
 
-export default function FlashlightHunt({ params, submit }) {
+export default function FlashlightHunt({ params, submit, hint }) {
+  const beam = (params.beam || 1) * (hint?.assist ? 1.7 : 1);
   const box = useRef(null);
   const [light, setLight] = useState({ x: 0.5, y: 0.5 });
   const [found, setFound] = useState([]);
@@ -20,7 +21,7 @@ export default function FlashlightHunt({ params, submit }) {
   const click = (e) => {
     const p = pos(e);
     setLight(p);
-    const hit = params.spots.findIndex((s, i) => !found.includes(i) && Math.hypot((s.x - p.x) * 1.78, s.y - p.y) < 0.07);
+    const hit = params.spots.findIndex((s, i) => !found.includes(i) && Math.hypot((s.x - p.x) * 1.78, s.y - p.y) < 0.07 * Math.max(1, beam));
     if (hit >= 0) setFound((f) => [...f, hit]);
   };
 
@@ -36,14 +37,14 @@ export default function FlashlightHunt({ params, submit }) {
         {params.spots.map((s, i) => (
           <span
             key={i}
-            className={`absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ${found.includes(i) ? 'bg-blood-bright ring-4 ring-blood-bright/40' : 'glow-pulse bg-[#fff6d8] shadow-[0_0_10px_4px_rgba(255,240,200,0.8)]'}`}
+            className={`absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ${found.includes(i) ? 'bg-blood-bright ring-4 ring-blood-bright/40' : `glow-pulse bg-[#fff6d8] ${hint?.assist ? 'shadow-[0_0_22px_10px_rgba(255,240,200,0.95)]' : 'shadow-[0_0_10px_4px_rgba(255,240,200,0.8)]'}`}`}
             style={{ left: `${s.x * 100}%`, top: `${s.y * 100}%` }}
           />
         ))}
         {!done && (
           <div
             className="pointer-events-none absolute inset-0"
-            style={{ background: `radial-gradient(circle at ${light.x * 100}% ${light.y * 100}%, transparent 0, transparent 9%, rgba(3,3,3,0.92) 17%, rgba(3,3,3,0.985) 100%)` }}
+            style={{ background: `radial-gradient(circle at ${light.x * 100}% ${light.y * 100}%, transparent 0, transparent ${9 * beam}%, rgba(3,3,3,0.92) ${17 * beam}%, rgba(3,3,3,0.985) 100%)` }}
           />
         )}
       </div>

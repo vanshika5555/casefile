@@ -7,7 +7,14 @@ function seeded(seed) {
   return () => ((a = (a * 1664525 + 1013904223) >>> 0) / 4294967296);
 }
 
-export default function MemoryPairs({ params, submit, busy }) {
+export default function MemoryPairs({ params, submit, busy, hint }) {
+  const [peek, setPeek] = useState(false);
+  useEffect(() => {
+    if (!hint?.assist) return;
+    setPeek(true);
+    const t = setTimeout(() => setPeek(false), 3000);
+    return () => clearTimeout(t);
+  }, [hint?.assist]);
   const deck = useMemo(() => {
     const r = seeded(params.seed);
     const d = [...params.faces, ...params.faces].map((face, i) => ({ face, i }));
@@ -31,7 +38,7 @@ export default function MemoryPairs({ params, submit, busy }) {
   }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const flip = (k) => {
-    if (lock.current || busy || open.includes(k) || matched.has(deck[k].face)) return;
+    if (peek || lock.current || busy || open.includes(k) || matched.has(deck[k].face)) return;
     click();
     const next = [...open, k];
     setOpen(next);
@@ -57,7 +64,7 @@ export default function MemoryPairs({ params, submit, busy }) {
     <div className="flex flex-col items-center">
       <div className={`grid ${cols} gap-3`}>
         {deck.map((card, k) => {
-          const up = open.includes(k) || matched.has(card.face);
+          const up = peek || open.includes(k) || matched.has(card.face);
           return (
             <button key={k} onClick={() => flip(k)} aria-label={up ? 'Photograph' : 'Face-down photograph'} className="group h-28 w-[88px] [perspective:600px] sm:h-36 sm:w-28">
               <div className={`relative h-full w-full transition-transform duration-500 [transform-style:preserve-3d] ${up ? '[transform:rotateY(180deg)]' : ''}`}>
