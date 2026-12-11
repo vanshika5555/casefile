@@ -172,6 +172,26 @@ router.put('/:id/board', validate(boardSchema), async (req, res) => {
   res.json({ ok: true, pinned });
 });
 
+const linksSchema = z.object({
+  links: z.array(z.object({ clue: z.string().max(10), suspect: z.string().max(10) })).max(40),
+});
+/** red strings: which clue the detective ties to which suspect */
+router.put('/:id/links', validate(linksSchema), async (req, res) => {
+  const doc = await loadCase(req);
+  const visible = usableClueIds(doc);
+  const suspects = new Set(doc.file.suspects.map((s) => s.id));
+  const seen = new Set();
+  const links = req.body.links.filter((l) => {
+    const k = `${l.clue}>${l.suspect}`;
+    if (seen.has(k) || !visible.has(l.clue) || !suspects.has(l.suspect)) return false;
+    seen.add(k);
+    return true;
+  });
+  await Case.updateOne({ _id: doc._id }, { $set: { links } });
+  emitCase(doc._id, 'links', { by: req.auth.username, links });
+  res.json({ ok: true, links });
+});
+
 const accuseSchema = z.object({
   suspectId: z.string().min(1).max(10),
   evidence: z.array(z.string().max(10)).min(1, 'Back your accusation with at least one clue').max(3, 'Pick your 3 strongest clues'),

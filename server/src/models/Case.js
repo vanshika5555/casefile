@@ -20,6 +20,7 @@ const caseSchema = new mongoose.Schema(
     hints: { type: [{ _id: false, level: Number, kind: String, text: String, at: Date }], default: [] },
     lockHints: { type: [String], default: [] }, // clue ids whose puzzle hint was taken
     pinned: { type: [String], default: [] },
+    links: { type: [{ _id: false, clue: String, suspect: String }], default: [] }, // red strings on the board
     // squad mode: friends who joined with the invite code, and their votes
     members: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], default: [], index: true },
     squadCode: { type: String, default: null },
@@ -93,6 +94,7 @@ export function toPublicCase(doc, file) {
     clueCount: f.clues.length,
     clues: f.clues.filter((c) => searched.includes(c.roomId)).map((c) => visibleClue(doc, c)),
     pinned: doc.pinned || [],
+    links: (doc.links || []).map(({ clue, suspect }) => ({ clue, suspect })),
     squad: (doc.members || []).length > 0 || !!doc.squadCode,
     deduction: (({ weapons, motives }) => ({ weapons, motives }))(deductionOptions(doc.daily ? `daily-${doc.daily}` : doc._id, f)),
     votes: doc.votes || {},

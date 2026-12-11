@@ -100,6 +100,18 @@ describe('API', { skip }, () => {
     assert.equal((await d.post(`/cases/${id}/suspects/${KILLER}/ask`, { evidenceId: 'zz' })).status, 400);
   });
 
+  test('red strings: only found clues and real suspects are kept', async () => {
+    const d = await detective(app);
+    const id = (await d.post('/cases')).body.case.id;
+    for (const r of ROOMS) await d.post(`/cases/${id}/rooms/${r}/search`);
+    const c = (await d.get(`/cases/${id}`)).body.case;
+    const open = c.clues.find((x) => !x.locked);
+    const locked = c.clues.find((x) => x.locked);
+    const r = await d.put(`/cases/${id}/links`, { links: [{ clue: open.id, suspect: KILLER }, { clue: open.id, suspect: KILLER }, { clue: 'c99', suspect: KILLER }, { clue: locked.id, suspect: KILLER }, { clue: open.id, suspect: 'nobody' }] });
+    assert.deepEqual(r.body.links, [{ clue: open.id, suspect: KILLER }]);
+    assert.deepEqual((await d.get(`/cases/${id}`)).body.case.links, [{ clue: open.id, suspect: KILLER }]);
+  });
+
   test('questions run out at the difficulty limit', async () => {
     const d = await detective(app);
     const id = (await d.post('/cases', { difficulty: 'nightmare' })).body.case.id;

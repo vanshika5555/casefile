@@ -14,6 +14,7 @@ import LockedCard from '../components/puzzles/LockedCard.jsx';
 import PuzzleModal from '../components/puzzles/PuzzleModal.jsx';
 import Hunches from '../components/case/Hunches.jsx';
 import Tutorial from '../components/case/Tutorial.jsx';
+import StringBoard from '../components/case/StringBoard.jsx';
 import { DIFFS } from '../components/case/DifficultyPicker.jsx';
 import { canSpeak, speak, stopSpeaking } from '../lib/voice.js';
 import useSquadRoom from '../components/squad/useSquadRoom.js';
@@ -110,6 +111,7 @@ export default function CaseFile() {
   const navigate = useNavigate();
   const { refreshUser, user: me } = useAuth();
   const [feed, setFeed] = useState([]);
+  const [boardView, setBoardView] = useState('cards');
 
   const searchRoom = useCallback(
     async (roomId) => {
@@ -309,8 +311,35 @@ export default function CaseFile() {
       {/* notebook */}
       <section className="relative z-10 mx-auto mt-16 max-w-6xl px-6 sm:px-10">
         <SectionLabel n="05">Evidence board</SectionLabel>
-        <p className="mt-2 font-type text-sm text-smoke">Pin the exhibits you believe in. Pinned evidence is pre-selected when you accuse.</p>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+          <p className="font-type text-sm text-smoke">Pin the exhibits you believe in, or tie them to a suspect with red string. Both pre-select evidence when you accuse.</p>
+          <div className="flex rounded-sm border border-ash p-0.5 font-type text-[11px] uppercase tracking-[0.2em]">
+            {[
+              ['cards', 'Cards'],
+              ['string', 'Red string'],
+            ].map(([k, label]) => (
+              <button key={k} onClick={() => setBoardView(k)} className={`rounded-sm px-3 py-1.5 ${boardView === k ? 'bg-blood text-paper' : 'text-smoke hover:text-paper'}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_340px]">
+          {boardView === 'string' ? (
+            evidence.length === 0 ? (
+              <div className="cork rounded-sm border border-ash p-10 text-center font-type text-sm text-paper-dim">Open some evidence first: search the rooms and crack the locks.</div>
+            ) : (
+              <StringBoard
+                c={c}
+                clues={evidence}
+                closed={closed}
+                onLinks={(links) => {
+                  setC((prev) => ({ ...prev, links }));
+                  api(`/cases/${id}/links`, { method: 'PUT', body: { links } }).catch(() => {});
+                }}
+              />
+            )
+          ) : (
           <div className="cork min-h-[220px] rounded-sm border border-ash p-5">
             {c.clues.length === 0 ? (
               <p className="py-14 text-center font-type text-sm text-paper-dim">No evidence yet. Search the rooms below.</p>
@@ -325,6 +354,7 @@ export default function CaseFile() {
               </div>
             )}
           </div>
+          )}
           <div className="space-y-6">
             {c.squad && <VotePanel c={c} setC={setC} />}
             <Hunches c={c} setC={setC} closed={closed} />

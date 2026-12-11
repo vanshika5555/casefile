@@ -28,7 +28,11 @@ export default function AccuseModal({ c, onCancel, onAccuse, busy, error }) {
               {c.suspects.map((s) => (
                 <button
                   key={s.id}
-                  onClick={() => setSuspectId(s.id)}
+                  onClick={() => {
+                    setSuspectId(s.id);
+                    const tied = (c.links || []).filter((l) => l.suspect === s.id).map((l) => l.clue).filter((id) => c.clues.some((x) => x.id === id && !x.locked));
+                    if (tied.length) setEvidence(tied.slice(0, 3));
+                  }}
                   className={`overflow-hidden rounded-sm border-2 text-left transition ${suspectId === s.id ? 'border-blood-bright shadow-[0_0_40px_rgba(196,20,31,0.45)]' : 'border-ash hover:border-smoke'}`}
                 >
                   <Portrait id={s.portraitId} name={s.name} gender={s.gender} className="aspect-[4/5] w-full" />
