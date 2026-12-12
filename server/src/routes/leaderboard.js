@@ -8,6 +8,13 @@ import { badRequest } from '../lib/httpError.js';
 const router = Router();
 router.use(requireDb, requireAuth);
 
+/** ?scope=friends limits a board to you and the detectives you follow */
+async function circle(req) {
+  if (req.query.scope !== 'friends') return null;
+  const me = await User.findById(req.auth.userId).select('following').lean();
+  return [req.auth.userId, ...(me?.following || []).map(String)];
+}
+
 const person = (u) => u && { username: u.username, displayName: u.displayName, avatar: avatarFor(u) };
 
 /** tonight (or any past day): best score first, then fastest accusation */
@@ -15,7 +22,9 @@ router.get('/daily', async (req, res) => {
   const date = req.query.date ? String(req.query.date) : dateKey();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw badRequest('Bad date');
 
-  const docs = await Case.find({ daily: date, status: { $in: ['solved', 'failed'] } })
+  const ids = await circle(req);
+  const who = ids ? { owner: { $in: ids } } : {};
+  const docs = await Case.find({ daily: date, status: { $in: ['solved', 'failed'] }, ...who })
     .select('owner accusation createdAt status')
     .sort({ 'accusation.score': -1, 'accusation.at': 1 })
     .limit(100)
@@ -35,6 +44,7 @@ router.get('/daily', async (req, res) => {
   let me = null;
   if (mine && mine.status !== 'open') {
     const better = await Case.countDocuments({
+      ...who,
       daily: date,
       status: { $in: ['solved', 'failed'] },
       $or: [{ 'accusation.score': { $gt: mine.accusation.score } }, { 'accusation.score': mine.accusation.score, 'accusation.at': { $lt: mine.accusation.at } }],
@@ -42,13 +52,15 @@ router.get('/daily', async (req, res) => {
     me = { rank: better + 1, score: mine.accusation.score, correct: mine.status === 'solved' };
   } else if (mine) me = { rank: null, playing: true };
 
-  const total = await Case.countDocuments({ daily: date, status: { $in: ['solved', 'failed'] } });
-  res.json({ ok: true, date, total, rows: rows.slice(0, 50), me });
+  const total = await Case.countDocuments({ daily: date, status: { $in: ['solved', 'failed'] }, ...who });
+  res.json({ ok: true, date, total, rows: rows.slice(0, 50), me, scope: ids ? 'friends' : 'everyone', circle: ids?.length || null });
 });
 
 /** career: total score across every solved case */
 router.get('/all-time', async (req, res) => {
-  const users = await User.find({ 'stats.totalScore': { $gt: 0 } })
+  const ids = await circle(req);
+  const who = ids ? { _id: { $in: ids } } : {};
+  const users = await User.find({ 'stats.totalScore': { $gt: 0 }, ...who })
     .sort({ 'stats.totalScore': -1, createdAt: 1 })
     .limit(50)
     .select('username displayName avatar stats')
@@ -63,8 +75,8 @@ router.get('/all-time', async (req, res) => {
   }));
   const meUser = await User.findById(req.auth.userId).select('stats').lean();
   const myScore = meUser?.stats?.totalScore || 0;
-  const me = myScore > 0 ? { rank: (await User.countDocuments({ 'stats.totalScore': { $gt: myScore } })) + 1, score: myScore } : null;
-  res.json({ ok: true, rows, me });
+  const me = myScore > 0 ? { rank: (await User.countDocuments({ 'stats.totalScore': { $gt: myScore }, ...who })) + 1, score: myScore } : null;
+  res.json({ ok: true, rows, me, scope: ids ? 'friends' : 'everyone', circle: ids?.length || null });
 });
 
 export default router;

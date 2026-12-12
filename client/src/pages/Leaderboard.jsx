@@ -15,6 +15,7 @@ const prettyDate = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-IN',
 
 export default function Leaderboard() {
   const [tab, setTab] = useState('daily');
+  const [scope, setScope] = useState('everyone');
   const [date, setDate] = useState(null);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -23,14 +24,15 @@ export default function Leaderboard() {
   useEffect(() => {
     setData(null);
     setError('');
-    const path = tab === 'daily' ? `/leaderboard/daily${date ? `?date=${date}` : ''}` : '/leaderboard/all-time';
+    const q = new URLSearchParams({ ...(tab === 'daily' && date ? { date } : {}), ...(scope === 'friends' ? { scope } : {}) }).toString();
+    const path = `/leaderboard/${tab === 'daily' ? 'daily' : 'all-time'}${q ? `?${q}` : ''}`;
     api(path)
       .then((d) => {
         setData(d);
         if (tab === 'daily' && !date) setToday(d.date);
       })
       .catch((err) => setError(err.message));
-  }, [tab, date]);
+  }, [tab, date, scope]);
 
   const shownDate = data?.date || date;
 
@@ -61,6 +63,16 @@ export default function Leaderboard() {
               </button>
             ))}
           </div>
+          <div className="flex rounded-sm border border-ash p-1">
+            {[
+              ['everyone', 'Everyone'],
+              ['friends', 'Friends'],
+            ].map(([k, label]) => (
+              <button key={k} onClick={() => setScope(k)} className={`rounded-sm px-4 py-2 font-type text-xs uppercase tracking-[0.25em] transition ${scope === k ? 'bg-paper text-ink' : 'text-smoke hover:text-paper'}`}>
+                {label}
+              </button>
+            ))}
+          </div>
           {tab === 'daily' && shownDate && (
             <div className="flex items-center gap-3 font-type text-xs uppercase tracking-[0.2em]">
               <button onClick={() => setDate(shiftDate(shownDate, -1))} className="px-2 text-smoke hover:text-paper" aria-label="Previous day">◀</button>
@@ -82,7 +94,8 @@ export default function Leaderboard() {
 
         {data && data.rows.length === 0 && (
           <div className="mt-10 rounded-sm border border-dashed border-ash p-10 text-center">
-            <p className="font-display text-3xl text-paper-dim">No one has named a killer yet.</p>
+            <p className="font-display text-3xl text-paper-dim">{scope === 'friends' && data.circle <= 1 ? 'You are not following anyone yet.' : 'No one has named a killer yet.'}</p>
+            {scope === 'friends' && data.circle <= 1 && <p className="mt-2 font-type text-sm text-smoke">Open a detective from the Everyone board and follow them. Your friends board is you plus everyone you follow.</p>}
             <p className="mt-2 font-type text-sm text-smoke">{tab === 'daily' ? 'Be the first. Tonight’s case is waiting.' : 'Solve a case to get on the board.'}</p>
             <Link to="/cases" className="mt-5 inline-block font-type text-xs uppercase tracking-[0.25em] text-blood-bright hover:underline">Go to your cases →</Link>
           </div>

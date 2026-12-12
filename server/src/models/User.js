@@ -53,6 +53,7 @@ const userSchema = new mongoose.Schema(
       dailyStreak: { type: Number, default: 0 },
       lastDailyDate: { type: String, default: null },
     },
+    following: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], default: [], index: true },
     achievements: { type: [{ _id: false, id: String, at: Date }], default: [] },
     lastLoginAt: Date,
   },

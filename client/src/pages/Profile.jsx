@@ -96,7 +96,7 @@ export default function Profile() {
     if (isMine) return;
     setOther(null);
     setError('');
-    api(`/users/${encodeURIComponent(username)}`, { auth: false })
+    api(`/users/${encodeURIComponent(username)}`)
       .then((d) => setOther(d.user))
       .catch((err) => setError(err.message));
   }, [username, isMine]);
@@ -151,6 +151,29 @@ export default function Profile() {
           </h1>
           <p className="mt-3 max-w-xl font-type text-paper-dim">{user.bio || (isMine ? 'No notes on you yet. Keep it that way, or add some.' : 'No notes on this detective.')}</p>
           <p className="mt-2 font-type text-xs uppercase tracking-[0.25em] text-smoke">Entered the house · {fmtDate(user.createdAt)}</p>
+          {!isMine && (
+            <div className="mt-4 flex flex-wrap items-center gap-4">
+              {me ? (
+                <button
+                  onClick={async () => {
+                    const was = other.followedByMe;
+                    setOther((o) => ({ ...o, followedByMe: !was, followers: (o.followers || 0) + (was ? -1 : 1) }));
+                    try {
+                      await api(`/users/${encodeURIComponent(username)}/follow`, { method: was ? 'DELETE' : 'POST' });
+                    } catch {
+                      setOther((o) => ({ ...o, followedByMe: was, followers: (o.followers || 0) + (was ? 1 : -1) }));
+                    }
+                  }}
+                  className={`rounded-sm border px-5 py-2.5 font-type text-xs uppercase tracking-[0.25em] transition ${user.followedByMe ? 'border-ash text-paper-dim hover:border-blood-bright hover:text-blood-bright' : 'border-blood-bright bg-blood text-paper hover:bg-blood-bright'}`}
+                >
+                  {user.followedByMe ? 'Following' : 'Follow'}
+                </button>
+              ) : (
+                <Link to="/signup" className="font-type text-xs uppercase tracking-[0.25em] text-blood-bright hover:underline">Sign up to follow</Link>
+              )}
+              <span className="font-type text-xs text-smoke">{user.followers || 0} follower{user.followers === 1 ? '' : 's'} · following {user.followingCount || 0}</span>
+            </div>
+          )}
 
           {isMine && !editing && (
             <button onClick={() => setEditing(true)} className="mt-6 rounded-sm border border-ash px-4 py-2 font-type text-xs uppercase tracking-[0.25em] text-paper-dim hover:border-blood-bright hover:text-paper">
