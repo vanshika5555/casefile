@@ -59,3 +59,19 @@ test('daily keys and countdown', () => {
   const ms = msUntilNextDay();
   assert.ok(ms > 0 && ms <= 24 * 3600 * 1000);
 });
+
+test('a detective record aggregates closed cases only', async () => {
+  const { detectiveStats } = await import('../../src/services/detectiveStats.js');
+  const day = (d, h) => new Date(`2026-12-0${d}T${h}:00:00Z`);
+  const r = detectiveStats([
+    { status: 'solved', difficulty: 'easy', createdAt: day(1, 10), accusation: { score: 900, correct: true, at: day(1, 11) }, locks: { c1: { type: 'fuse' } }, unlocked: { c1: 'solved' } },
+    { status: 'failed', difficulty: 'nightmare', createdAt: day(2, 10), accusation: { score: 0, correct: false, at: day(2, 10) }, locks: { c1: { type: 'fuse' }, c2: { type: 'desk' } }, unlocked: { c1: 'skipped' } },
+    { status: 'open', createdAt: day(3, 10) },
+  ]);
+  assert.equal(r.played, 2);
+  assert.equal(r.solved, 1);
+  assert.equal(r.bestScore, 900);
+  assert.equal(r.avgMinutes, 60);
+  assert.deepEqual(r.byDifficulty.map((d) => [d.played, d.solved]), [[1, 1], [0, 0], [1, 0]]);
+  assert.deepEqual(r.puzzles.find((p) => p.type === 'fuse'), { type: 'fuse', solved: 1, skipped: 1, untouched: 0 });
+});

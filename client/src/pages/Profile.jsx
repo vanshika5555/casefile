@@ -10,6 +10,7 @@ import { Loading } from '../components/auth/RequireAuth.jsx';
 import AppHeader from '../components/AppHeader.jsx';
 import Portrait from '../components/case/Portrait.jsx';
 import Badges from '../components/meta/Badges.jsx';
+import DetectiveRecord from '../components/profile/DetectiveRecord.jsx';
 import InstallApp from '../components/InstallApp.jsx';
 
 const fmtDate = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -186,6 +187,10 @@ export default function Profile() {
               <InstallApp />
             </div>
           )}
+
+          <div className="mt-8">
+            <DetectiveRecord username={user.username} />
+          </div>
 
           <div className="mt-8">
             <Badges achievements={user.achievements} />

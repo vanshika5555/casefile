@@ -5,6 +5,8 @@ import { validate } from '../middleware/validate.js';
 import { requireAuth, requireDb } from '../middleware/auth.js';
 import { notFound } from '../lib/httpError.js';
 import { ACHIEVEMENTS } from '../services/achievements.js';
+import { Case } from '../models/Case.js';
+import { detectiveStats } from '../services/detectiveStats.js';
 
 const router = Router();
 router.use(requireDb);
@@ -26,6 +28,18 @@ router.patch('/me', requireAuth, validate(updateSchema), async (req, res) => {
 });
 
 router.get('/achievements/catalog', (_req, res) => res.json({ ok: true, achievements: ACHIEVEMENTS }));
+
+/** a detective's record: public, like the rest of a profile (no case contents, no answers) */
+router.get('/:username/record', async (req, res) => {
+  const user = await User.findOne({ username: String(req.params.username).toLowerCase() }).select('_id').lean();
+  if (!user) throw notFound('No detective by that name');
+  const cases = await Case.find({ owner: user._id, status: { $ne: 'open' } })
+    .sort({ 'accusation.at': -1 })
+    .limit(300)
+    .select('+locks title status difficulty daily accusation.score accusation.correct accusation.at unlocked createdAt')
+    .lean();
+  res.json({ ok: true, record: detectiveStats(cases) });
+});
 
 router.get('/:username', async (req, res) => {
   const user = await User.findOne({ username: String(req.params.username).toLowerCase() });
