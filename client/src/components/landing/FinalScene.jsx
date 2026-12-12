@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import GuestButton from '../auth/GuestButton.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 
 const EYES = [
@@ -46,6 +47,9 @@ export default function FinalScene() {
               >
                 Sign the guest book
               </Link>
+              <GuestButton className="rounded-sm border border-ash px-6 py-3 font-type text-xs uppercase tracking-[0.25em] text-paper-dim transition hover:border-paper hover:text-paper">
+                Just looking? Play as a guest
+              </GuestButton>
               <Link to="/login" className="font-type text-xs uppercase tracking-widest text-smoke hover:text-paper">
                 Already inside? Return to the house
               </Link>

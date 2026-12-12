@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import GuestButton from '../components/auth/GuestButton.jsx';
 import { Link } from 'react-router';
 import { useAuth } from '../context/AuthContext.jsx';
 import Avatar from '../components/auth/Avatar.jsx';
@@ -148,6 +149,7 @@ export default function Landing() {
             <>
               <Link to="/training" className="hidden font-type text-xs uppercase tracking-[0.2em] text-paper-dim hover:text-paper sm:inline">Try a puzzle</Link>
               <Link to="/login" className="font-type text-xs uppercase tracking-[0.2em] text-paper-dim hover:text-paper">Log in</Link>
+              <GuestButton className="hidden font-type text-xs uppercase tracking-[0.2em] text-paper-dim hover:text-paper md:inline">Play as guest</GuestButton>
               <Link to="/signup" className="rounded-sm border border-blood-bright px-3 py-1.5 font-type text-xs uppercase tracking-[0.2em] text-paper hover:bg-blood">
                 Sign the guest book
               </Link>

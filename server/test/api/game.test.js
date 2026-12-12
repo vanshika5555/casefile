@@ -216,6 +216,44 @@ describe('API', { skip }, () => {
     assert.deepEqual(g.body.lock, (await request(app).get('/api/practice/alibi?level=easy&seed=k9')).body.lock, 'same seed, same puzzle');
   });
 
+  test('a guest plays in one click, stays off the board, and can claim the account', async () => {
+    const agent = request.agent(app);
+    const g = await agent.post('/api/auth/guest');
+    assert.equal(g.status, 201);
+    assert.ok(g.body.user.guest && g.body.user.username.startsWith('guest_'));
+    const H = { Authorization: `Bearer ${g.body.accessToken}` };
+    const c = await agent.post('/api/cases').set(H).send({ difficulty: 'easy' });
+    assert.equal(c.status, 201);
+
+    // guests have a smaller daily allowance
+    const { env } = await import('../../src/config/env.js');
+    const was = env.GUEST_CASES_PER_DAY;
+    env.GUEST_CASES_PER_DAY = 1;
+    try {
+      const capped = await agent.post('/api/cases').set(H).send({});
+      assert.equal(capped.status, 429);
+      assert.match(capped.body.error, /Save your account/);
+    } finally {
+      env.GUEST_CASES_PER_DAY = was;
+    }
+
+    // nobody can register a guest_ name
+    assert.equal((await request(app).post('/api/auth/register').send({ username: 'guest_abc', email: 'x1@y.com', password: 'supersecret' })).status, 400);
+
+    const name = 'kept' + Date.now().toString(36).slice(-6);
+    const claim = await agent.post('/api/auth/claim').set(H).send({ username: name, email: `${name}@x.com`, password: 'supersecret' });
+    assert.equal(claim.status, 200);
+    assert.equal(claim.body.user.guest, false);
+    assert.equal(claim.body.user.username, name);
+    assert.equal(claim.body.user.displayName, name, 'the visitor name goes with the guest');
+    const H2 = { Authorization: `Bearer ${claim.body.accessToken}` };
+    const mine = await agent.get('/api/cases').set(H2);
+    assert.equal(mine.body.cases.length, 1, 'the case played as a guest is still there');
+    assert.equal((await agent.post('/api/auth/claim').set(H2).send({ username: name + 'x', email: `${name}x@x.com`, password: 'supersecret' })).status, 400);
+    const login = await request(app).post('/api/auth/login').send({ identifier: name, password: 'supersecret' });
+    assert.equal(login.status, 200);
+  });
+
   test('questions run out at the difficulty limit', async () => {
     const d = await detective(app);
     const id = (await d.post('/cases', { difficulty: 'nightmare' })).body.case.id;

@@ -38,6 +38,11 @@ export function AuthProvider({ children }) {
     [signIn]
   );
 
+  const playAsGuest = useCallback(async () => signIn(await api('/auth/guest', { method: 'POST', auth: false })), [signIn]);
+
+  /** a guest keeps their cases by giving the account a real name, email and password */
+  const claim = useCallback(async (form) => signIn(await api('/auth/claim', { method: 'POST', body: form })), [signIn]);
+
   const logout = useCallback(async (everywhere = false) => {
     try {
       await api(everywhere ? '/auth/logout-all' : '/auth/logout', { method: 'POST', auth: everywhere });
@@ -67,8 +72,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, status, isAuthed: status === 'authed', login, register, logout, updateProfile, refreshUser }),
-    [user, status, login, register, logout, updateProfile, refreshUser]
+    () => ({ user, status, isAuthed: status === 'authed', isGuest: !!user?.guest, login, register, playAsGuest, claim, logout, updateProfile, refreshUser }),
+    [user, status, login, register, playAsGuest, claim, logout, updateProfile, refreshUser]
   );
 
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>;

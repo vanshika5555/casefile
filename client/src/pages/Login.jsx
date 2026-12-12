@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../context/AuthContext.jsx';
+import GuestButton from '../components/auth/GuestButton.jsx';
 import AuthLayout from '../components/auth/AuthLayout.jsx';
 import Field from '../components/auth/Field.jsx';
 
 export default function Login() {
-  const { login, isAuthed } = useAuth();
+  const { login, isAuthed, isGuest } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const dest = location.state?.from || '/profile';
@@ -14,7 +15,7 @@ export default function Login() {
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  if (isAuthed) return <Navigate to={dest} replace />;
+  if (isAuthed && !isGuest) return <Navigate to={dest} replace />;
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
@@ -44,6 +45,11 @@ export default function Login() {
           <Link to="/signup" className="text-blood-bright underline-offset-4 hover:underline">
             Sign the guest book
           </Link>
+          {!isGuest && (
+            <span className="mt-3 block">
+              Just looking? <GuestButton className="text-paper underline-offset-4 hover:underline">Play as a guest</GuestButton>
+            </span>
+          )}
         </>
       }
     >

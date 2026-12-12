@@ -56,11 +56,15 @@ const userSchema = new mongoose.Schema(
     following: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], default: [], index: true },
     achievements: { type: [{ _id: false, id: String, at: Date }], default: [] },
     lastLoginAt: Date,
+    // a one-click visitor: no real email or password yet. Deleted after 30 days unless claimed
+    guest: { type: Boolean, default: false },
+    guestExpiresAt: { type: Date, default: undefined },
   },
   { timestamps: true }
 );
 
 userSchema.index({ 'stats.totalScore': -1 });
+userSchema.index({ guestExpiresAt: 1 }, { expireAfterSeconds: 0 });
 
 userSchema.virtual('rank').get(function () {
   return rankFor(this.stats?.casesSolved);

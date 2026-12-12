@@ -76,6 +76,16 @@ More than half the evidence in every case is locked behind one of fourteen mini-
 
 Locks are generated deterministically from the case id (seeded RNG), only seeds and answers are stored (≈250 bytes per lock), and the public view never contains an answer or a seed. Wrong answers are rate-limited (12 per minute per lock). Solving earns +40; giving up forces the lock open for −75.
 
+## Play as a guest
+
+One click on the landing, login or signup page (`POST /api/auth/guest`) creates a throwaway account (`guest_xxxxxx`, a random unusable password, a random portrait) and drops the visitor on the case board, so nobody has to fill in a form to try the game. Guests:
+
+- get `GUEST_CASES_PER_DAY` cases a day (default 3) to protect the AI budget;
+- stay off both leaderboards;
+- are deleted by a Mongo TTL index after 30 days.
+
+A banner offers to keep their progress. `POST /api/auth/claim` gives the same account a real handle, email and password, keeps every case, clears the expiry and reissues the session. Names starting with `guest_` are reserved.
+
 ## Replay the night
 
 After the verdict, the truth timeline plays out on a floor plan of the house: each suspect's portrait walks from room to room, the killer wears a red ring, and the victim's room darkens at the moment of death. New cases come with explicit `moves` on each timeline event (who is in which room), which the AI is asked for and the validator filters to real people and rooms. For older cases without them, positions are read from the free-text timeline by a small parser (`client/src/lib/nightReplay.js`). It ignores shared surnames, skips room words used as adjectives ("the cellar key"), carries the subject into pronoun clauses, and puts whoever finds the body in the victim's room. You can play, pause, step or scrub, and the event list stays in sync.
@@ -188,7 +198,7 @@ npm test                                            # unit tests (no database ne
 TEST_MONGO_URI=mongodb://localhost:27017/x npm test # + API tests against a real MongoDB
 ```
 
-Built on Node's own test runner (`node:test`) and supertest. 42 tests:
+Built on Node's own test runner (`node:test`) and supertest. 43 tests:
 
 - **Unit:** scoring (every rule, the floor, difficulty multipliers), puzzle locks (deterministic, no answer or seed ever in the public view, every fuse board solvable), hunches (escalate, never name the killer), achievements, case validation, daily keys.
 - **API:** refresh-token rotation and replay rejection, privacy between players, the truth file never leaking while a case is open, a full Nightmare game (puzzles, hunch, one accusation only, reveal, stats), the per-difficulty question limit, squad mode (invite code, 4-player cap, shared state, votes, host-only accusation, shared credit), and the daily case (one per player, identical puzzles, ranked board).

@@ -28,10 +28,11 @@ router.get('/daily', async (req, res) => {
     .select('owner accusation createdAt status')
     .sort({ 'accusation.score': -1, 'accusation.at': 1 })
     .limit(100)
-    .populate('owner', 'username displayName avatar')
+    .populate('owner', 'username displayName avatar guest')
     .lean();
 
-  const rows = docs.map((d, i) => ({
+  // guests play the daily case but stay off the board
+  const rows = docs.filter((d) => d.owner && !d.owner.guest).map((d, i) => ({
     rank: i + 1,
     user: person(d.owner),
     score: d.accusation?.score ?? 0,
@@ -60,7 +61,7 @@ router.get('/daily', async (req, res) => {
 router.get('/all-time', async (req, res) => {
   const ids = await circle(req);
   const who = ids ? { _id: { $in: ids } } : {};
-  const users = await User.find({ 'stats.totalScore': { $gt: 0 }, ...who })
+  const users = await User.find({ 'stats.totalScore': { $gt: 0 }, guest: { $ne: true }, ...who })
     .sort({ 'stats.totalScore': -1, createdAt: 1 })
     .limit(50)
     .select('username displayName avatar stats')

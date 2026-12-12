@@ -39,7 +39,9 @@ router.post('/', validate(createSchema), async (req, res) => {
 
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
   const today = await Case.countDocuments({ owner, createdAt: { $gte: since }, daily: null });
-  if (today >= env.CASES_PER_DAY) throw new HttpError(429, `You've opened ${env.CASES_PER_DAY} cases today. The house needs rest — come back tomorrow.`);
+  const guest = String(req.auth.username || '').startsWith('guest_');
+  const cap = guest ? env.GUEST_CASES_PER_DAY : env.CASES_PER_DAY;
+  if (today >= cap) throw new HttpError(429, guest ? `Guests can open ${cap} cases a day. Save your account to keep playing.` : `You've opened ${cap} cases today. The house needs rest — come back tomorrow.`);
 
   inFlight.add(owner);
   try {

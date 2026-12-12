@@ -18,6 +18,7 @@ export const env = {
   AI_API_KEY: process.env.AI_API_KEY || '',
   AI_MODEL: process.env.AI_MODEL || 'gemini-3.5-flash',
   CASES_PER_DAY: Number(process.env.CASES_PER_DAY) || 10,
+  GUEST_CASES_PER_DAY: Number(process.env.GUEST_CASES_PER_DAY) || 3, // one-click visitors share the AI budget
   AI_TIMEOUT_MS: Number(process.env.AI_TIMEOUT_MS) || 90_000,
   QUESTIONS_PER_SUSPECT: Number(process.env.QUESTIONS_PER_SUSPECT) || 12,
   DAILY_TZ: process.env.DAILY_TZ || 'Asia/Kolkata',

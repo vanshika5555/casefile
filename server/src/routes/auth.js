@@ -6,7 +6,9 @@ import { z } from 'zod';
 import { User, AVATAR_VARIANTS, AVATAR_TINTS, AVATAR_PORTRAITS } from '../models/User.js';
 import { validate } from '../middleware/validate.js';
 import { requireAuth, requireDb } from '../middleware/auth.js';
-import { conflict, unauthorized } from '../lib/httpError.js';
+import crypto from 'node:crypto';
+import { conflict, unauthorized, badRequest } from '../lib/httpError.js';
+import { AVATAR_PORTRAITS as PORTRAITS } from '../models/User.js';
 import { REFRESH_COOKIE, cookieOptions, startSession, rotate, endSession, endAllSessions } from '../services/auth.js';
 
 const router = Router();
@@ -52,6 +54,7 @@ function sendSession(res, status, { user, accessToken, refreshToken }) {
 router.post('/register', limiter, validate(registerSchema), async (req, res) => {
   const { username, email, password, displayName, avatar } = req.body;
 
+  if (username.startsWith('guest_')) throw badRequest('Pick a name of your own', { fields: { username: 'Names starting with guest_ are reserved' } });
   const taken = await User.findOne({ $or: [{ username }, { email }] }).select('username email').lean();
   if (taken) {
     const fields = {};
@@ -83,6 +86,65 @@ router.post('/login', limiter, validate(loginSchema), async (req, res) => {
   await user.save();
   const { accessToken, refreshToken } = await startSession(user, req);
   sendSession(res, 200, { user, accessToken, refreshToken });
+});
+
+// one click, no form: a throwaway account so visitors can play straight away
+const guestLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 6,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { ok: false, error: 'Too many guest visits from here. Sign up instead, or wait an hour.' },
+  skip: () => process.env.NODE_ENV === 'test',
+});
+const GUEST_DAYS = 30;
+
+router.post('/guest', guestLimiter, async (req, res) => {
+  let user;
+  for (let i = 0; i < 5 && !user; i++) {
+    const tag = crypto.randomBytes(3).toString('hex');
+    try {
+      user = await User.create({
+        username: `guest_${tag}`,
+        email: `guest_${tag}@guest.casefile.invalid`,
+        displayName: `Visitor ${parseInt(tag, 16) % 9000 + 1000}`,
+        passwordHash: await bcrypt.hash(crypto.randomBytes(24).toString('hex'), 10),
+        avatar: { variant: 'plain', tint: 'ash', portrait: PORTRAITS[crypto.randomInt(PORTRAITS.length)] },
+        guest: true,
+        guestExpiresAt: new Date(Date.now() + GUEST_DAYS * 864e5),
+        lastLoginAt: new Date(),
+      });
+    } catch (err) {
+      if (err.code !== 11000) throw err; // name clash: roll again
+    }
+  }
+  if (!user) throw conflict('Could not open the door. Try again.');
+  const { accessToken, refreshToken } = await startSession(user, req);
+  sendSession(res, 201, { user, accessToken, refreshToken });
+});
+
+const claimSchema = registerSchema.pick({ username: true, email: true, password: true, displayName: true });
+
+/** a guest keeps everything they played by giving the account a real name, email and password */
+router.post('/claim', requireAuth, limiter, validate(claimSchema), async (req, res) => {
+  const user = await User.findById(req.auth.userId);
+  if (!user) throw unauthorized('Account not found');
+  if (!user.guest) throw badRequest('This account is already yours.');
+  const { username, email, password, displayName } = req.body;
+  const taken = await User.findOne({ _id: { $ne: user._id }, $or: [{ username }, { email }] }).select('username email').lean();
+  if (taken) {
+    const fields = {};
+    if (taken.username === username) fields.username = 'That name is already in the guest book';
+    if (taken.email === email) fields.email = 'An account with this email exists';
+    throw conflict('Already registered', { fields });
+  }
+  if (username.startsWith('guest_')) throw badRequest('Pick a name of your own', { fields: { username: 'Pick a name of your own' } });
+  user.set({ username, email, passwordHash: await bcrypt.hash(password, 12), guest: false, guestExpiresAt: undefined });
+  user.displayName = displayName || (user.displayName.startsWith('Visitor ') ? username : user.displayName);
+  await user.save();
+  // new tokens, so the session carries the new name straight away
+  await endAllSessions(user._id);
+  sendSession(res, 200, { user, ...(await startSession(user, req)) });
 });
 
 router.post('/refresh', async (req, res) => {
