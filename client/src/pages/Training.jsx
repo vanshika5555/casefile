@@ -122,6 +122,8 @@ export default function Training() {
 
         <p className="mt-12 font-type text-xs text-smoke">
           Ready for the real thing? <Link to="/cases" className="text-paper underline-offset-4 hover:underline">Open a case →</Link>
+          <span className="mx-3">·</span>
+          <Link to="/how-it-works" className="text-paper underline-offset-4 hover:underline">How it’s built →</Link>
         </p>
       </div>
 

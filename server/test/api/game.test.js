@@ -254,6 +254,14 @@ describe('API', { skip }, () => {
     assert.equal(login.status, 200);
   });
 
+  test('public stats count real detectives, not guests', async () => {
+    const r = await request(app).get('/api/stats');
+    assert.equal(r.status, 200);
+    assert.equal(r.body.live, true);
+    for (const k of ['cases', 'solved', 'detectives', 'puzzles', 'questions']) assert.equal(typeof r.body[k], 'number', k);
+    assert.ok(!('users' in r.body) && !JSON.stringify(r.body).includes('@'), 'nothing personal');
+  });
+
   test('questions run out at the difficulty limit', async () => {
     const d = await detective(app);
     const id = (await d.post('/cases', { difficulty: 'nightmare' })).body.case.id;

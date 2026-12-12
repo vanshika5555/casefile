@@ -18,6 +18,7 @@ import squadsRouter from './routes/squads.js';
 import shareRouter, { loadShare } from './routes/share.js';
 import adminRouter from './routes/admin.js';
 import practiceRouter from './routes/practice.js';
+import statsRouter from './routes/stats.js';
 import { notFound, errorHandler } from './middleware/error.js';
 
 export function createApp() {
@@ -56,6 +57,7 @@ export function createApp() {
   app.use('/api/share', shareRouter);
   app.use('/api/admin', adminRouter);
   app.use('/api/practice', practiceRouter);
+  app.use('/api/stats', statsRouter);
 
   // production: the same server delivers the built React app (one origin → simple, secure cookies)
   const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');

@@ -21,6 +21,7 @@ export default function AppHeader() {
       </Link>
       {!isAuthed && (
         <nav className="flex items-center gap-4">
+          <NavLink to="/how-it-works" className={(a) => `hidden sm:inline ${linkCls(a)}`}>How it’s built</NavLink>
           <NavLink to="/training" className={linkCls}>Training</NavLink>
           <Link to="/signup" className="rounded-sm border border-blood-bright px-3 py-1.5 font-type text-xs uppercase tracking-[0.2em] text-paper hover:bg-blood">Sign up</Link>
         </nav>

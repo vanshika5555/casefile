@@ -76,6 +76,10 @@ More than half the evidence in every case is locked behind one of fourteen mini-
 
 Locks are generated deterministically from the case id (seeded RNG), only seeds and answers are stored (≈250 bytes per lock), and the public view never contains an answer or a seed. Wrong answers are rate-limited (12 per minute per lock). Solving earns +40; giving up forces the lock open for −75.
 
+## How it's built
+
+`/how-it-works` is a public, dossier-style tour of the engineering for anyone reviewing the project: an architecture diagram, six "exhibits" (case writer, interrogations, puzzle locks, auth, squads, quality) and live totals from `GET /api/stats`. The totals are anonymous counts cached for a minute, and guests are excluded. It links to this repository and lets a visitor start playing as a guest.
+
 ## Play as a guest
 
 One click on the landing, login or signup page (`POST /api/auth/guest`) creates a throwaway account (`guest_xxxxxx`, a random unusable password, a random portrait) and drops the visitor on the case board, so nobody has to fill in a form to try the game. Guests:
@@ -198,7 +202,7 @@ npm test                                            # unit tests (no database ne
 TEST_MONGO_URI=mongodb://localhost:27017/x npm test # + API tests against a real MongoDB
 ```
 
-Built on Node's own test runner (`node:test`) and supertest. 43 tests:
+Built on Node's own test runner (`node:test`) and supertest. 44 tests:
 
 - **Unit:** scoring (every rule, the floor, difficulty multipliers), puzzle locks (deterministic, no answer or seed ever in the public view, every fuse board solvable), hunches (escalate, never name the killer), achievements, case validation, daily keys.
 - **API:** refresh-token rotation and replay rejection, privacy between players, the truth file never leaking while a case is open, a full Nightmare game (puzzles, hunch, one accusation only, reveal, stats), the per-difficulty question limit, squad mode (invite code, 4-player cap, shared state, votes, host-only accusation, shared credit), and the daily case (one per player, identical puzzles, ranked board).

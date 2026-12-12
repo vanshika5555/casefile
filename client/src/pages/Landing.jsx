@@ -195,6 +195,7 @@ export default function Landing() {
 
       <footer className="relative z-10 mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 border-t border-ash px-6 py-6 sm:px-10">
         <SystemStatus />
+        <Link to="/how-it-works" className="font-type text-xs uppercase tracking-widest text-paper-dim hover:text-paper">How it’s built →</Link>
         <span className="font-type text-xs uppercase tracking-widest text-smoke">© {new Date().getFullYear()} Casefile</span>
       </footer>
     </main>

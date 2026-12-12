@@ -15,6 +15,7 @@ const Interrogation = lazy(() => import('./pages/Interrogation.jsx'));
 const Reveal = lazy(() => import('./pages/Reveal.jsx'));
 const Leaderboard = lazy(() => import('./pages/Leaderboard.jsx'));
 const Training = lazy(() => import('./pages/Training.jsx'));
+const HowItWorks = lazy(() => import('./pages/HowItWorks.jsx'));
 const JoinSquad = lazy(() => import('./pages/JoinSquad.jsx'));
 const ShareResult = lazy(() => import('./pages/ShareResult.jsx'));
 const Admin = lazy(() => import('./pages/Admin.jsx'));
@@ -94,6 +95,7 @@ export default function App() {
           }
         />
         <Route path="/training" element={<Training />} />
+        <Route path="/how-it-works" element={<HowItWorks />} />
         <Route path="/r/:id" element={<ShareResult />} />
         <Route path="/u/:username" element={<Profile />} />
         <Route path="*" element={<NotFound />} />
