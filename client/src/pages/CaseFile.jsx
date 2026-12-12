@@ -16,6 +16,7 @@ import Hunches from '../components/case/Hunches.jsx';
 import Tutorial from '../components/case/Tutorial.jsx';
 import StringBoard from '../components/case/StringBoard.jsx';
 import AmbienceToggle from '../components/AmbienceToggle.jsx';
+import Haunting from '../components/case/Haunting.jsx';
 import { DIFFS } from '../components/case/DifficultyPicker.jsx';
 import { canSpeak, speak, stopSpeaking } from '../lib/voice.js';
 import useSquadRoom from '../components/squad/useSquadRoom.js';
@@ -428,6 +429,7 @@ export default function CaseFile() {
       )}
       {puzzle && <PuzzleModal caseId={c.id} clue={puzzle} onUnlocked={onUnlocked} onClose={() => setPuzzle(null)} />}
       <AmbienceToggle weather={c.setting?.weather} />
+      <Haunting c={c} />
       {!closed && <Tutorial firstCase={(me?.stats?.casesPlayed || 0) <= 1} />}
       {feed.length > 0 && (
         <div className="pointer-events-none fixed right-4 top-20 z-[60] flex flex-col items-end gap-2" aria-live="polite">

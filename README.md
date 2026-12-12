@@ -99,6 +99,10 @@ Every profile shows a record computed from that player's closed cases (`GET /api
 
 An optional in-game soundscape, all synthesised with the Web Audio API (no audio files): rain and distant thunder or a slow wind, chosen from the case's weather, a ticking clock, and in interrogations a heartbeat that speeds up as the suspect's composure breaks. It keeps playing across case pages, fades out when you leave them, and remembers your choice.
 
+## The house is not empty
+
+While you investigate, small things happen: the lights stutter, a shadow passes the edge of the screen, a whisper (sometimes naming a suspect), a bloody handprint. Every 35–80 seconds on Nightmare, every 2–4 minutes on Easy; Nightmare may also show a face, once per case. Events never fire during a puzzle, an accusation or while you type, they're pure CSS (no GSAP in the game bundle), have sound when Atmosphere is on, and switch off in Profile → House settings or with reduced motion.
+
 ## Sharing a result
 
 Closed cases get a public link, `/r/:id`, with a spoiler-free summary (the killer is never named). The server renders a 1200×630 PNG card with resvg and bundled OFL fonts, and injects Open Graph tags into the page for that link, so it previews properly on WhatsApp, LinkedIn and X. The reveal screen has **Share result** (native share sheet on phones) and **Download card**.

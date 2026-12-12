@@ -11,6 +11,7 @@ import AppHeader from '../components/AppHeader.jsx';
 import Portrait from '../components/case/Portrait.jsx';
 import Badges from '../components/meta/Badges.jsx';
 import DetectiveRecord from '../components/profile/DetectiveRecord.jsx';
+import HouseSettings from '../components/profile/HouseSettings.jsx';
 import InstallApp from '../components/InstallApp.jsx';
 
 const fmtDate = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -208,6 +209,12 @@ export default function Profile() {
           {isMine && (
             <div className="mt-8 empty:hidden">
               <InstallApp />
+            </div>
+          )}
+
+          {isMine && (
+            <div className="mt-8">
+              <HouseSettings />
             </div>
           )}
 

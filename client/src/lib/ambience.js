@@ -207,3 +207,42 @@ export function releaseAmbience() {
   clearTimeout(releaseTimer);
   releaseTimer = setTimeout(() => holders === 0 && stopAmbience({ forget: false }), 400);
 }
+
+/* one-shot sounds for haunting events; silent unless the atmosphere is on */
+function burst({ dur = 0.6, freq = 1200, type = 'bandpass', vol = 0.4, q = 1 }) {
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuffer(dur + 0.1);
+  const f = ctx.createBiquadFilter();
+  f.type = type;
+  f.frequency.value = freq;
+  f.Q.value = q;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f).connect(g).connect(master);
+  src.start(t);
+  src.stop(t + dur + 0.1);
+}
+export const slam = () => burst({ dur: 0.5, freq: 120, type: 'lowpass', vol: 1 });
+export const whisperSound = () => burst({ dur: 1.6, freq: 3200, q: 4, vol: 0.12 });
+export function shriek() {
+  if (!ctx) return;
+  burst({ dur: 0.9, freq: 2200, vol: 0.5 });
+  const t = ctx.currentTime;
+  [740, 784, 1108].forEach((fr) => {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(fr, t);
+    o.frequency.exponentialRampToValueAtTime(fr * 0.55, t + 0.9);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.08, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+    o.connect(g).connect(master);
+    o.start(t);
+    o.stop(t + 1);
+  });
+}

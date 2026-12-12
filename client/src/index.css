@@ -333,3 +333,24 @@ body {
   outline: 2px solid #e0313c;
   outline-offset: 3px;
 }
+
+/* ── haunting events (game pages) ─────────────── */
+.haunt-flicker { animation: haunt-flicker 0.9s steps(1) forwards; }
+@keyframes haunt-flicker {
+  0% { opacity: 0.85; } 8% { opacity: 0; } 14% { opacity: 0.95; } 22% { opacity: 0.1; } 30% { opacity: 0.9; } 38%, 100% { opacity: 0; }
+}
+.haunt-shadow-left { left: -30vw; animation: haunt-pass-l 1.4s ease-in forwards; filter: blur(3px); }
+.haunt-shadow-right { right: -30vw; animation: haunt-pass-r 1.4s ease-in forwards; filter: blur(3px); }
+@keyframes haunt-pass-l { 0% { transform: translateX(0); opacity: 0; } 20% { opacity: 0.9; } 100% { transform: translateX(150vw); opacity: 0.6; } }
+@keyframes haunt-pass-r { 0% { transform: translateX(0); opacity: 0; } 20% { opacity: 0.9; } 100% { transform: translateX(-150vw); opacity: 0.6; } }
+.haunt-whisper { animation: haunt-whisper 4s ease-in-out forwards; }
+@keyframes haunt-whisper { 0% { opacity: 0; filter: blur(8px); letter-spacing: 0.4em; } 30%, 60% { opacity: 1; filter: blur(0); letter-spacing: 0.05em; } 100% { opacity: 0; filter: blur(6px); } }
+.haunt-hand { animation: haunt-hand 6s ease-out forwards; }
+@keyframes haunt-hand { 0% { opacity: 0; transform: scale(1.15); } 4% { opacity: 1; transform: scale(1); } 70% { opacity: 0.8; } 100% { opacity: 0; } }
+.haunt-face .scare { visibility: visible !important; animation: haunt-face 0.5s ease-out forwards; }
+.haunt-face .scare-face { animation: haunt-shake 0.05s steps(2) 8; }
+@keyframes haunt-face { 0% { opacity: 1; transform: scale(1.35); } 25% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes haunt-shake { 0% { transform: translate(-10px, 6px); } 100% { transform: translate(10px, -6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .haunt-flicker, .haunt-shadow-left, .haunt-shadow-right, .haunt-face { display: none; }
+}

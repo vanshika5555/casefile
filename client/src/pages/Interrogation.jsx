@@ -10,6 +10,7 @@ import { canListen, canSpeak, listen, speak, stopSpeaking, useVoicesOn } from '.
 import { tone } from '../lib/sfx.js';
 import { setHeartbeat } from '../lib/ambience.js';
 import AmbienceToggle from '../components/AmbienceToggle.jsx';
+import Haunting from '../components/case/Haunting.jsx';
 import useSquadRoom from '../components/squad/useSquadRoom.js';
 import { useAuth } from '../context/AuthContext.jsx';
 
@@ -405,6 +406,7 @@ export default function Interrogation() {
         </div>
       )}
       <AmbienceToggle weather={c?.setting?.weather} />
+      <Haunting c={c} />
     </main>
   );
 }
