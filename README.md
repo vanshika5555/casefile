@@ -81,6 +81,10 @@ Locks are generated deterministically from the case id (seeded RNG), only seeds 
 - **Lay evidence on the table.** In an interrogation, show any open exhibit. If it points at that suspect, they are caught: composure drops by at least 20 and they admit the truth behind one of their lies. Evidence that doesn't concern them is waved away. The rule is enforced on the server even if the model forgets it, and it costs one question.
 - **How, and why.** After naming the killer, pick the weapon and the real motive from four shuffled options each (+150 for each one right). The options are rebuilt from the case id, so the answer is never sent before the accusation.
 
+## Atmosphere
+
+An optional in-game soundscape, all synthesised with the Web Audio API (no audio files): rain and distant thunder or a slow wind, chosen from the case's weather, a ticking clock, and in interrogations a heartbeat that speeds up as the suspect's composure breaks. It keeps playing across case pages, fades out when you leave them, and remembers your choice.
+
 ## Sharing a result
 
 Closed cases get a public link, `/r/:id`, with a spoiler-free summary (the killer is never named). The server renders a 1200×630 PNG card with resvg and bundled OFL fonts, and injects Open Graph tags into the page for that link, so it previews properly on WhatsApp, LinkedIn and X. The reveal screen has **Share result** (native share sheet on phones) and **Download card**.

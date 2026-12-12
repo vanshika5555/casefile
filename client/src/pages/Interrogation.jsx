@@ -8,6 +8,8 @@ import Notebook from '../components/case/Notebook.jsx';
 import { Loading } from '../components/auth/RequireAuth.jsx';
 import { canListen, canSpeak, listen, speak, stopSpeaking, useVoicesOn } from '../lib/voice.js';
 import { tone } from '../lib/sfx.js';
+import { setHeartbeat } from '../lib/ambience.js';
+import AmbienceToggle from '../components/AmbienceToggle.jsx';
 import useSquadRoom from '../components/squad/useSquadRoom.js';
 import { useAuth } from '../context/AuthContext.jsx';
 
@@ -70,6 +72,11 @@ export default function Interrogation() {
   const recRef = useRef(null);
   const [listening, setListening] = useState(false);
   const [voicesOn, setVoicesOn] = useVoicesOn();
+  // heartbeat follows the suspect's stress while they're in the room
+  useEffect(() => {
+    if (it) setHeartbeat(true, it.stress ?? 0);
+  }, [it?.stress]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => setHeartbeat(false), []);
   const { user: me } = useAuth();
 
   // squad: a teammate asked this suspect something → show it live
@@ -397,6 +404,7 @@ export default function Interrogation() {
           </div>
         </div>
       )}
+      <AmbienceToggle weather={c?.setting?.weather} />
     </main>
   );
 }
