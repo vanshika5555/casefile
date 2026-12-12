@@ -1,9 +1,9 @@
 /* CASEFILE service worker — makes the game installable and the shell load instantly.
  * - API and sockets are never cached (live game state).
  * - Pages: network first, cached shell as the offline fallback.
- * - Hashed build assets, portraits, rooms, fonts: cache first.
+ * - Hashed build assets (fonts included), portraits, rooms: cache first.
  */
-const VERSION = 'cf-v1';
+const VERSION = 'cf-v2';
 const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/favicon.svg'];
 
 self.addEventListener('install', (e) => {
@@ -44,7 +44,6 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  const isFont = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
   const isStatic = url.origin === self.location.origin && /^\/(assets|portraits|rooms|icons)\//.test(url.pathname);
-  if (isFont || isStatic) e.respondWith(cacheFirst(req));
+  if (isStatic) e.respondWith(cacheFirst(req));
 });

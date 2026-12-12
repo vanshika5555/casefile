@@ -81,6 +81,16 @@ Locks are generated deterministically from the case id (seeded RNG), only seeds 
 - **Lay evidence on the table.** In an interrogation, show any open exhibit. If it points at that suspect, they are caught: composure drops by at least 20 and they admit the truth behind one of their lies. Evidence that doesn't concern them is waved away. The rule is enforced on the server even if the model forgets it, and it costs one question.
 - **How, and why.** After naming the killer, pick the weapon and the real motive from four shuffled options each (+150 for each one right). The options are rebuilt from the case id, so the answer is never sent before the accusation.
 
+## Performance and accessibility
+
+Lighthouse on the production build (login page): **94 performance, 100 accessibility, 100 best practices, 100 SEO**.
+
+- Every page is a lazy route, so the landing page's GSAP and Lenis never load in the game; the first JS download fell from 203 kB to 85 kB gzipped.
+- Fonts are self-hosted (`@fontsource`), so there is no render-blocking request to Google and the CSP no longer allows any third-party origin.
+- Responses are compressed (`compression`); text colours were lifted to at least 4.5:1 contrast; tap targets are at least 24 px; keyboard focus is always visible; animations respect `prefers-reduced-motion`.
+- Signed-out visits no longer log a 401: a refresh with no cookie is answered quietly.
+- Link previews: a site-wide Open Graph card (`/og.png`), absolute URLs filled in by the server, and per-result cards on `/r/:id`.
+
 ## Detective record
 
 Every profile shows a record computed from that player's closed cases (`GET /api/users/:username/record`): best score, solved ratio, average and fastest solve, a score-per-case chart (solved, daily, wrong suspect), accuracy by difficulty, and how often each kind of puzzle was solved or given up. Charts are plain SVG, no chart library.

@@ -82,6 +82,8 @@ router.post('/login', limiter, validate(loginSchema), async (req, res) => {
 });
 
 router.post('/refresh', async (req, res) => {
+  // no cookie at all = simply signed out; answer quietly instead of with a 401 on every visit
+  if (!req.cookies[REFRESH_COOKIE]) return res.json({ ok: true, accessToken: null, user: null });
   try {
     const result = await rotate(req.cookies[REFRESH_COOKIE], req, (id) => User.findById(id));
     sendSession(res, 200, result);

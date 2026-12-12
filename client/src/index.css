@@ -4,11 +4,11 @@
   --color-ink: #050505;
   --color-soot: #0e0d0c;
   --color-ash: #1f1c1a;
-  --color-smoke: #7a736b;
+  --color-smoke: #958e83; /* 6.3:1 on the page, readable small */
   --color-paper: #ddd3c0;
   --color-paper-dim: #a99f8d;
   --color-blood: #7d0a10;
-  --color-blood-bright: #c4141f;
+  --color-blood-bright: #e5484d; /* 4.96:1 on the page background, readable as small text */
   --color-brass: #a88a4f;
   --color-bile: #8f9a78;
 
@@ -326,4 +326,10 @@ body {
   body.has-tabbar {
     padding-bottom: calc(68px + env(safe-area-inset-bottom));
   }
+}
+
+/* casefile-focus: keyboard users always see where they are */
+:focus-visible {
+  outline: 2px solid #e0313c;
+  outline-offset: 3px;
 }

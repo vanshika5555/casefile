@@ -1,23 +1,28 @@
+import { lazy, Suspense } from 'react';
 import { Routes, Route } from 'react-router';
-import Landing from './pages/Landing.jsx';
-import Login from './pages/Login.jsx';
-import Signup from './pages/Signup.jsx';
-import Profile from './pages/Profile.jsx';
-import Cases from './pages/Cases.jsx';
-import CaseFile from './pages/CaseFile.jsx';
-import Interrogation from './pages/Interrogation.jsx';
-import Reveal from './pages/Reveal.jsx';
-import Leaderboard from './pages/Leaderboard.jsx';
+import { Loading } from './components/auth/RequireAuth.jsx';
 import OfflineBanner from './components/OfflineBanner.jsx';
-import JoinSquad from './pages/JoinSquad.jsx';
-import ShareResult from './pages/ShareResult.jsx';
-import NotFound from './pages/NotFound.jsx';
 import RequireAuth from './components/auth/RequireAuth.jsx';
+
+// every page loads on demand, so a visit downloads only what it shows (the landing's GSAP never reaches the game)
+const Landing = lazy(() => import('./pages/Landing.jsx'));
+const Login = lazy(() => import('./pages/Login.jsx'));
+const Signup = lazy(() => import('./pages/Signup.jsx'));
+const Profile = lazy(() => import('./pages/Profile.jsx'));
+const Cases = lazy(() => import('./pages/Cases.jsx'));
+const CaseFile = lazy(() => import('./pages/CaseFile.jsx'));
+const Interrogation = lazy(() => import('./pages/Interrogation.jsx'));
+const Reveal = lazy(() => import('./pages/Reveal.jsx'));
+const Leaderboard = lazy(() => import('./pages/Leaderboard.jsx'));
+const JoinSquad = lazy(() => import('./pages/JoinSquad.jsx'));
+const ShareResult = lazy(() => import('./pages/ShareResult.jsx'));
+const NotFound = lazy(() => import('./pages/NotFound.jsx'));
 
 export default function App() {
   return (
     <div className="grain relative min-h-dvh overflow-x-hidden">
       <OfflineBanner />
+      <Suspense fallback={<Loading />}>
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
@@ -82,6 +87,7 @@ export default function App() {
         <Route path="/u/:username" element={<Profile />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
+      </Suspense>
     </div>
   );
 }

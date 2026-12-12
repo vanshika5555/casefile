@@ -44,7 +44,8 @@ export function refreshSession() {
       for (let attempt = 0; attempt < 2; attempt++) {
         const { res, data } = await raw('/auth/refresh', { method: 'POST', auth: false });
         if (res.ok) {
-          accessToken = data.accessToken;
+          accessToken = data.accessToken || null;
+          if (!accessToken) throw new ApiError(401, { ok: false, error: 'Not signed in' });
           return data;
         }
         // another tab rotated the cookie a moment ago — the browser has the new one now

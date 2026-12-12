@@ -17,7 +17,8 @@ export default function Field({ label, error, type = 'text', hint, ...props }) {
           <button
             type="button"
             onClick={() => setShow(!show)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 font-type text-[10px] uppercase tracking-widest text-smoke hover:text-paper"
+            className="absolute right-1 top-1/2 min-h-8 min-w-12 -translate-y-1/2 px-2 font-type text-[10px] uppercase tracking-widest text-smoke hover:text-paper"
+            aria-label={show ? "Hide password" : "Show password"}
           >
             {show ? 'Hide' : 'Show'}
           </button>

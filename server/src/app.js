@@ -6,6 +6,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
+import compression from 'compression';
 import { env, isProd } from './config/env.js';
 import healthRouter from './routes/health.js';
 import authRouter from './routes/auth.js';
@@ -27,8 +28,8 @@ export function createApp() {
         directives: {
           'default-src': ["'self'"],
           'script-src': ["'self'"],
-          'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-          'font-src': ["'self'", 'https://fonts.gstatic.com', 'data:'],
+          'style-src': ["'self'", "'unsafe-inline'"],
+          'font-src': ["'self'", 'data:'],
           'img-src': ["'self'", 'data:', 'blob:'],
           'connect-src': ["'self'", 'wss:', 'ws:'],
           'media-src': ["'self'", 'blob:'],
@@ -39,6 +40,8 @@ export function createApp() {
   app.use(cors({ origin: env.CLIENT_URL, credentials: true }));
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
+  // gzip/brotli-negotiated responses: the JS bundle and JSON shrink ~70%
+  app.use(compression());
   app.use(morgan(isProd ? 'combined' : 'dev'));
 
   app.use('/api/health', healthRouter);
@@ -64,6 +67,10 @@ export function createApp() {
         },
       })
     );
+    // the page shell, read once; link-preview tags are filled in per request (they need absolute URLs)
+    const shell = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+    const PREVIEW_TAGS = /\s*<meta (?:property="og:[^"]*"|name="twitter:[^"]*")[^>]*>/g;
+    const withBase = (req) => shell.replace(/content="\/og\.png"/, `content="${req.protocol}://${req.get('host')}/og.png"`);
     // shared results: the same app, with link-preview tags for that result
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     app.get('/r/:id', async (req, res, next) => {
@@ -78,15 +85,14 @@ export function createApp() {
           ['og:url', `${base}/r/${s.id}`], ['og:type', 'website'],
         ].map(([k, v]) => `<meta property="${k}" content="${esc(v)}" />`).join('') +
           `<meta name="twitter:card" content="summary_large_image" /><meta name="twitter:image" content="${esc(`${base}/api/share/${s.id}/card.png`)}" />`;
-        const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8').replace('</head>', `${tags}</head>`).replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`);
+        const html = shell.replace(PREVIEW_TAGS, '').replace('</head>', `${tags}</head>`).replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`);
         res.set('Cache-Control', 'no-cache').type('html').send(html);
       } catch (err) {
         next(err);
       }
     });
-    app.get(/^\/(?!api\/|socket\.io\/).*/, (_req, res) => {
-      res.setHeader('Cache-Control', 'no-cache');
-      res.sendFile(path.join(dist, 'index.html'));
+    app.get(/^\/(?!api\/|socket\.io\/).*/, (req, res) => {
+      res.set('Cache-Control', 'no-cache').type('html').send(withBase(req));
     });
   }
 
