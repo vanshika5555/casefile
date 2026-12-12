@@ -76,6 +76,10 @@ More than half the evidence in every case is locked behind one of fourteen mini-
 
 Locks are generated deterministically from the case id (seeded RNG), only seeds and answers are stored (≈250 bytes per lock), and the public view never contains an answer or a seed. Wrong answers are rate-limited (12 per minute per lock). Solving earns +40; giving up forces the lock open for −75.
 
+## Training room
+
+`/training` lets anyone, signed in or not, play any of the 15 mini-games at any difficulty with free hints and no score. It's stateless: a puzzle is rebuilt from (type, level, seed) on every request (`GET /api/practice/:type`, `POST /api/practice/:type/check`, `POST /api/practice/:type/hint`), so answers never leave the server and nothing is stored. Best times are kept in the browser. It also serves as the harness used to check every puzzle at phone width.
+
 ## Where was everyone?
 
 A logic-grid puzzle: the clock stopped at the scream, and the player must put each suspect in exactly one room from a handful of statements. Grids are 3×3 on Easy, 4×4 on Normal and 5×5 on Nightmare (capped by the number of suspects). A brute-force solver keeps adding statements until exactly one arrangement fits, then drops any statement the others already imply, so every line matters. Above Easy no statement gives a room away outright. The hint inks one suspect's room into the grid.
@@ -180,7 +184,7 @@ npm test                                            # unit tests (no database ne
 TEST_MONGO_URI=mongodb://localhost:27017/x npm test # + API tests against a real MongoDB
 ```
 
-Built on Node's own test runner (`node:test`) and supertest. 38 tests:
+Built on Node's own test runner (`node:test`) and supertest. 39 tests:
 
 - **Unit:** scoring (every rule, the floor, difficulty multipliers), puzzle locks (deterministic, no answer or seed ever in the public view, every fuse board solvable), hunches (escalate, never name the killer), achievements, case validation, daily keys.
 - **API:** refresh-token rotation and replay rejection, privacy between players, the truth file never leaking while a case is open, a full Nightmare game (puzzles, hunch, one accusation only, reveal, stats), the per-difficulty question limit, squad mode (invite code, 4-player cap, shared state, votes, host-only accusation, shared credit), and the daily case (one per player, identical puzzles, ranked board).

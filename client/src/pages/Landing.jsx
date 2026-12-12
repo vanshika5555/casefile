@@ -138,6 +138,7 @@ export default function Landing() {
             <>
             <Link to="/cases" className="font-type text-xs uppercase tracking-[0.2em] text-paper-dim hover:text-paper">Cases</Link>
             <Link to="/leaderboard" className="hidden font-type text-xs uppercase tracking-[0.2em] text-paper-dim hover:text-paper sm:inline">Leaderboard</Link>
+            <Link to="/training" className="hidden font-type text-xs uppercase tracking-[0.2em] text-paper-dim hover:text-paper sm:inline">Training</Link>
             <Link to="/profile" className="group flex items-center gap-3">
               <span className="hidden font-type text-xs uppercase tracking-[0.2em] text-paper-dim group-hover:text-paper sm:inline">{user.displayName}</span>
               <Avatar avatar={user.avatar} className="h-10 w-[34px] rounded-sm border border-ash group-hover:border-blood-bright" />
@@ -145,6 +146,7 @@ export default function Landing() {
             </>
           ) : status === 'guest' ? (
             <>
+              <Link to="/training" className="hidden font-type text-xs uppercase tracking-[0.2em] text-paper-dim hover:text-paper sm:inline">Try a puzzle</Link>
               <Link to="/login" className="font-type text-xs uppercase tracking-[0.2em] text-paper-dim hover:text-paper">Log in</Link>
               <Link to="/signup" className="rounded-sm border border-blood-bright px-3 py-1.5 font-type text-xs uppercase tracking-[0.2em] text-paper hover:bg-blood">
                 Sign the guest book

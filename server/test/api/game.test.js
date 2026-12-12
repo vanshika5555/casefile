@@ -195,6 +195,27 @@ describe('API', { skip }, () => {
     }
   });
 
+  test('the training room serves every game and checks answers without a case', async () => {
+    const list = await request(app).get('/api/practice');
+    assert.equal(list.status, 200);
+    for (const type of list.body.types) {
+      for (const level of ['easy', 'nightmare']) {
+        const g = await request(app).get(`/api/practice/${type}?level=${level}&seed=abc`);
+        assert.equal(g.status, 200, type);
+        assert.equal(g.body.lock.type, type);
+        assert.ok(!JSON.stringify(g.body).includes('"answer"'), `${type} leaks no answer`);
+        const h = await request(app).post(`/api/practice/${type}/hint`).send({ level, seed: 'abc' });
+        assert.ok(h.body.hint.text, type);
+      }
+    }
+    const g = await request(app).get('/api/practice/alibi?level=easy&seed=k9');
+    const wrong = await request(app).post('/api/practice/alibi/check').send({ level: 'easy', seed: 'k9', answer: 'zzz' });
+    assert.equal(wrong.body.solved, false);
+    assert.equal((await request(app).get('/api/practice/nope')).status, 404);
+    assert.equal((await request(app).post('/api/practice/alibi/check').send({ level: 'easy', seed: '../x' })).status, 400);
+    assert.deepEqual(g.body.lock, (await request(app).get('/api/practice/alibi?level=easy&seed=k9')).body.lock, 'same seed, same puzzle');
+  });
+
   test('questions run out at the difficulty limit', async () => {
     const d = await detective(app);
     const id = (await d.post('/cases', { difficulty: 'nightmare' })).body.case.id;

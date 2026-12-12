@@ -37,7 +37,8 @@ export const PUZZLE_NAMES = {
 
 const GAMES = { code: CodeLock, cipher: CipherWheel, fingerprint: Fingerprint, slider: SlidingTiles, flashlight: FlashlightHunt, fuse: FuseBox, memory: MemoryPairs, morse: MorseWall, musicbox: MusicBox, letter: TornLetter, hidden: HiddenObjects, desk: WritingDesk, spot: SpotDifference, shelf: Bookshelf, alibi: AlibiGrid };
 
-export default function PuzzleModal({ caseId, clue, onUnlocked, onClose }) {
+// practice: { label, check(body) -> solved, hint() -> hint, onAgain } — the training room, no case and no score
+export default function PuzzleModal({ caseId, clue, onUnlocked, onClose, practice = null }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [solved, setSolved] = useState(null); // unlocked clue
@@ -48,8 +49,8 @@ export default function PuzzleModal({ caseId, clue, onUnlocked, onClose }) {
   const takeHint = async () => {
     setHintAsk(false);
     try {
-      const d = await api(`/cases/${caseId}/clues/${clue.id}/hint`, { method: 'POST' });
-      setHint(d.hint);
+      if (practice) setHint(await practice.hint());
+      else setHint((await api(`/cases/${caseId}/clues/${clue.id}/hint`, { method: 'POST' })).hint);
     } catch (err) {
       setError(err.message);
     }
@@ -61,6 +62,11 @@ export default function PuzzleModal({ caseId, clue, onUnlocked, onClose }) {
       setBusy(true);
       setError('');
       try {
+        if (practice) {
+          const ok = await practice.check(body);
+          if (ok) setSolved({ practice: true });
+          return ok;
+        }
         const d = await api(`/cases/${caseId}/clues/${clue.id}/unlock`, { method: 'POST', body });
         if (d.solved) {
           setSolved(d.clue);
@@ -74,7 +80,7 @@ export default function PuzzleModal({ caseId, clue, onUnlocked, onClose }) {
         setBusy(false);
       }
     },
-    [caseId, clue.id, onUnlocked]
+    [caseId, clue.id, onUnlocked, practice]
   );
 
   const submit = useCallback((answer) => call({ answer }), [call]);
@@ -90,7 +96,7 @@ export default function PuzzleModal({ caseId, clue, onUnlocked, onClose }) {
       <div className={`mx-auto px-5 py-10 ${clue.lock.type === 'spot' ? 'max-w-6xl' : clue.lock.type === 'alibi' ? 'max-w-5xl' : 'max-w-3xl'}`}>
         <div className="flex items-center justify-between font-type text-xs uppercase tracking-[0.3em]">
           <span className="text-blood-bright">
-            Locked evidence · {ROOM_NAMES[clue.roomId] || clue.roomId}
+            {practice ? practice.label : <>Locked evidence · {ROOM_NAMES[clue.roomId] || clue.roomId}</>}
           </span>
           <button onClick={onClose} className="text-smoke hover:text-paper">Close ✕</button>
         </div>
@@ -98,7 +104,16 @@ export default function PuzzleModal({ caseId, clue, onUnlocked, onClose }) {
         <p className="mt-2 max-w-xl font-type text-sm text-paper-dim">{clue.lock.prompt}</p>
 
         <div className="mt-8">
-          {solved ? (
+          {solved?.practice ? (
+            <div className="flex animate-[fadein_0.6s_ease] flex-col items-center text-center">
+              <div className="stamp">Solved</div>
+              <p className="mt-6 font-display text-2xl italic text-paper">{practice.result}</p>
+              <div className="mt-8 flex gap-3">
+                <button onClick={practice.onAgain} className="rounded-sm border border-blood-bright bg-blood px-7 py-3 font-type text-xs uppercase tracking-[0.3em] text-paper hover:bg-blood-bright">Another one</button>
+                <button onClick={onClose} className="rounded-sm border border-ash px-7 py-3 font-type text-xs uppercase tracking-[0.3em] text-paper-dim hover:text-paper">Back</button>
+              </div>
+            </div>
+          ) : solved ? (
             <div className="flex animate-[fadein_0.6s_ease] flex-col items-center text-center">
               <div className="stamp">{solved.via === 'skipped' ? 'Forced open' : 'Unlocked'}</div>
               <div className="mt-6 w-full max-w-md rotate-[-1deg] bg-[#d9ccb2] p-5 text-left text-ink shadow-2xl">
@@ -130,16 +145,18 @@ export default function PuzzleModal({ caseId, clue, onUnlocked, onClose }) {
             {!hint &&
               (hintAsk ? (
                 <span className="font-type text-xs text-smoke">
-                  Take a hint? <span className="text-brass">−25 points.</span>
+                  Take a hint? <span className="text-brass">{practice ? 'Free in training.' : '−25 points.'}</span>
                   <button onClick={takeHint} className="ml-3 text-paper underline-offset-4 hover:underline">Yes</button>
                   <button onClick={() => setHintAsk(false)} className="ml-3 text-smoke underline-offset-4 hover:underline">No</button>
                 </span>
               ) : (
                 <button onClick={() => setHintAsk(true)} className="rounded-sm border border-brass/60 px-5 py-2 font-type text-[11px] uppercase tracking-[0.25em] text-brass hover:bg-brass hover:text-ink">
-                  Hint · −25
+                  {practice ? 'Hint' : 'Hint · −25'}
                 </button>
               ))}
-            {confirmSkip ? (
+            {practice ? (
+              <button onClick={practice.onAgain} className="font-type text-[11px] uppercase tracking-[0.25em] text-smoke underline-offset-4 hover:text-paper hover:underline">Give me a different one</button>
+            ) : confirmSkip ? (
               <span className="font-type text-xs text-smoke">
                 Give up and force it open? <span className="text-blood-bright">−75 points.</span>{' '}
                 <button onClick={() => call({ skip: true })} className="ml-2 text-paper underline-offset-4 hover:underline">Yes</button>

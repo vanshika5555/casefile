@@ -82,7 +82,9 @@ export default function FuseBox({ params, submit, busy, hint }) {
               key={i}
               onClick={() => turn(i)}
               aria-label={`Tile ${i + 1}`}
-              className={`h-14 w-14 rounded-sm border bg-[#1f1910] transition hover:bg-[#2a2216] sm:h-[72px] sm:w-[72px] ${live.has(i) ? 'border-amber-700/70' : path.has(i) ? 'border-amber-300/80 shadow-[inset_0_0_12px_rgba(255,200,90,0.35)]' : 'border-[#33291b]'}`}
+              // tiles shrink to fit a phone: the box, its padding and both terminals take ~8.5rem
+              style={{ width: `min(72px, calc((100vw - 8.5rem) / ${cols}))`, height: `min(72px, calc((100vw - 8.5rem) / ${cols}))` }}
+              className={`rounded-sm border bg-[#1f1910] transition hover:bg-[#2a2216] ${live.has(i) ? 'border-amber-700/70' : path.has(i) ? 'border-amber-300/80 shadow-[inset_0_0_12px_rgba(255,200,90,0.35)]' : 'border-[#33291b]'}`}
             >
               <Tile mask={m} live={live.has(i)} />
             </button>

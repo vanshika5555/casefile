@@ -274,12 +274,12 @@ function codeSources(file) {
 }
 
 /** build the locks for a case: { [clueId]: { type, prompt, params, answer } } */
-export function generateLocks(caseId, file, lockDelta = 0, level = 'normal') {
+export function generateLocks(caseId, file, lockDelta = 0, level = 'normal', { only = null } = {}) {
   const L = LEVELS[level] || LEVELS.normal;
   const r = rng(String(caseId));
   const clues = [...file.clues].sort((a, b) => a.id.localeCompare(b.id));
   const lockCount = Math.min(clues.length - 1, Math.max(2, Math.min(6, Math.max(3, Math.ceil(clues.length * 0.6))) + lockDelta));
-  const chosen = shuffle(clues, r).slice(0, lockCount);
+  const chosen = only ? [clues.find((c) => c.roomId) || clues[0]] : shuffle(clues, r).slice(0, lockCount);
   const types = shuffle(PUZZLE_TYPES, r);
   const codes = codeSources(file);
   const faces = [...new Set([file.victim.portraitId, ...file.suspects.map((x) => x.portraitId)].filter(Boolean))];
@@ -287,7 +287,7 @@ export function generateLocks(caseId, file, lockDelta = 0, level = 'normal') {
   const locks = {};
 
   chosen.forEach((clue, i) => {
-    let type = types[i % types.length];
+    let type = only || types[i % types.length];
     if (type === 'code' && !codes.length) type = 'cipher';
     if (type === 'memory' && faces.length < 4) type = 'morse';
     if ((type === 'hidden' || type === 'spot') && !clue.roomId) type = 'desk';
