@@ -51,7 +51,17 @@ export const caseSchema = z.object({
     method: str(5, 600),
     weapon: str(2, 120),
     motive: str(5, 600),
-    timeline: z.array(z.object({ time: str(2, 20), event: str(3, 400) })).min(5).max(14),
+    timeline: z
+      .array(
+        z.object({
+          time: str(2, 20),
+          event: str(3, 400),
+          // where people ended up at this moment, for the replay; optional so older cases still pass
+          moves: z.array(z.object({ who: z.string().trim().max(10), roomId: z.string().trim().max(20) })).max(8).optional(),
+        })
+      )
+      .min(5)
+      .max(14),
     solution: z.array(str(5, 400)).min(3).max(6),
   }),
 });

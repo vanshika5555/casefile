@@ -31,6 +31,11 @@ export function validateCase(raw) {
   const fixRoom = (r) => (ROOM_IDS.includes(r) ? r : ROOM_IDS.find((id) => r.toLowerCase().includes(id)) || 'study');
   file.victim.foundIn = fixRoom(file.victim.foundIn);
   file.clues.forEach((c) => (c.roomId = fixRoom(c.roomId)));
+  // timeline moves — keep only real people and real rooms; never fail a case over them
+  for (const t of file.truth.timeline) {
+    if (!t.moves) continue;
+    t.moves = t.moves.filter((m) => (ids.includes(m.who) || m.who === 'victim') && ROOM_IDS.includes(m.roomId));
+  }
 
   // clues must make the case solvable
   file.clues.forEach((c) => {

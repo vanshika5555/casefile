@@ -10,7 +10,8 @@ Rules of a good case:
 - Clues are physical or documentary things found in rooms. At least 2 genuine clues point to the killer; at least 1 red herring points to an innocent suspect.
 - Tone: unsettling, atmospheric, PG-13. Describe death without gore.
 - Names, places and voices must be original and memorable. Each suspect should sound different.
-- The truth file is the single source of truth: the timeline, every suspect's "knows" and every "lie" must agree with it.`;
+- The truth file is the single source of truth: the timeline, every suspect's "knows" and every "lie" must agree with it.
+- In each timeline event, "moves" lists where each person named in it is at that moment (suspect id or "victim", and a room id). Include the killer's real movements. Leave it empty when nobody's position changes.`;
 
 const SHAPE = `{
   "title": "short evocative case title",
@@ -39,7 +40,7 @@ const SHAPE = `{
     "method": "exactly how it was done",
     "weapon": "",
     "motive": "the real reason",
-    "timeline": [{ "time": "21:10", "event": "" }],
+    "timeline": [{ "time": "21:10", "event": "", "moves": [{ "who": "s1 or victim", "roomId": "one of ROOMS" }] }],
     "solution": ["the key deductions that prove it, in order"]
   }
 }`;

@@ -31,6 +31,15 @@ export function replayFrames(timeline, people, victimId) {
     const moved = [];
     const rooms = new Set();
     let carry = [];
+    // newer cases say exactly who moved where; trust that over reading the sentence
+    const told = new Set();
+    for (const m of t.moves || []) {
+      if (!(m.who in where) || !REPLAY_ROOMS.includes(m.roomId)) continue;
+      told.add(m.who);
+      rooms.add(m.roomId);
+      if (where[m.who] !== m.roomId) moved.push(m.who);
+      where[m.who] = m.roomId;
+    }
     for (const clause of t.event.split(/[.;]\s+|\.$/).filter(Boolean)) {
       let who = pats.filter((p) => p.re.test(clause)).map((p) => p.id);
       if (!who.length) who = carry;
@@ -40,7 +49,7 @@ export function replayFrames(timeline, people, victimId) {
       if (found.length) {
         const room = found.at(-1);
         rooms.add(room);
-        for (const id of who) {
+        for (const id of who.filter((x) => !told.has(x))) {
           if (where[id] !== room) moved.push(id);
           where[id] = room;
         }

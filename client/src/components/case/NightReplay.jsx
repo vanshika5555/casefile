@@ -82,7 +82,7 @@ export default function NightReplay({ timeline, suspects, victim, killerId }) {
                 style={{ left: `${s.left}%`, top: `${s.top * 0.78}%` }}
                 title={p.name}
               >
-                <div className={`relative aspect-square overflow-hidden rounded-full border-2 bg-soot ${p.id === killerId ? 'border-blood-bright' : p.id === 'victim' ? 'border-paper' : 'border-paper-dim/60'} ${moved ? 'shadow-[0_0_18px_rgba(229,72,77,0.8)]' : ''}`}>
+                <div className={`relative aspect-square overflow-hidden rounded-full border-2 bg-soot ${p.id === killerId ? 'border-blood-bright' : p.id === 'victim' ? 'border-paper' : 'border-paper-dim/60'} ${moved ? 'shadow-[0_0_18px_6px_rgba(201,164,90,0.75)]' : ''}`}>
                   {p.portraitId && <img src={portraitUrl(p.portraitId)} alt={p.name} className={`h-full w-full object-cover ${dead ? 'grayscale' : ''}`} />}
                   {dead && <span className="absolute inset-0 flex items-center justify-center bg-ink/50 text-lg text-blood-bright">✕</span>}
                 </div>
@@ -108,7 +108,7 @@ export default function NightReplay({ timeline, suspects, victim, killerId }) {
           <span className="w-12 text-right font-type text-sm text-blood-bright">{f.time}</span>
         </div>
         <p className="mt-2 font-type text-[11px] text-smoke">
-          <span className="text-blood-bright">Red ring</span>: the killer. Glowing faces just moved. Positions are read from the truth file, so treat them as the detective’s best reconstruction.
+          <span className="text-blood-bright">Red ring</span>: the killer. <span className="text-brass">Gold glow</span>: just moved. Positions are read from the truth file, so treat them as the detective’s best reconstruction.
         </p>
       </div>
 
