@@ -16,6 +16,7 @@ const Reveal = lazy(() => import('./pages/Reveal.jsx'));
 const Leaderboard = lazy(() => import('./pages/Leaderboard.jsx'));
 const JoinSquad = lazy(() => import('./pages/JoinSquad.jsx'));
 const ShareResult = lazy(() => import('./pages/ShareResult.jsx'));
+const Admin = lazy(() => import('./pages/Admin.jsx'));
 const NotFound = lazy(() => import('./pages/NotFound.jsx'));
 
 export default function App() {
@@ -80,6 +81,14 @@ export default function App() {
           element={
             <RequireAuth>
               <JoinSquad />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            <RequireAuth>
+              <Admin />
             </RequireAuth>
           }
         />

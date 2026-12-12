@@ -119,6 +119,14 @@ The evidence board has a second view: a cork board with the suspects pinned alon
 
 Hunches (`services/hints.js`) cost −100 each, three per case, escalating: rule out an innocent → where the case-breaking evidence is → expose a red herring. They are computed from the live case state and never name the killer. The daily case is always Normal.
 
+## Operations dashboard
+
+`/admin` (for usernames in `ADMIN_USERNAMES`) shows players (total, new, active, tonight's daily), cases per day for 14 days, solve rate by difficulty, AI health from the last 7 days (calls, success rate, average attempts, average and p95 latency for case writing and suspect replies), puzzles ranked by give-up rate, and recent AI failures. Every AI call writes an `AiLog` row (fire-and-forget, expires after 30 days).
+
+## Friends
+
+Follow any detective from their profile (`POST /api/users/:username/follow`, capped at 500, atomic). Profiles show followers and following, and both leaderboards take `?scope=friends`: you plus everyone you follow, with your rank counted inside that circle.
+
 ## Squad mode (multiplayer)
 
 - The host invites up to 3 friends with a 6-character code or link (`POST /api/cases/:id/squad`, `POST /api/squads/join`). Joining is atomic and capped.
@@ -160,7 +168,7 @@ npm test                                            # unit tests (no database ne
 TEST_MONGO_URI=mongodb://localhost:27017/x npm test # + API tests against a real MongoDB
 ```
 
-Built on Node's own test runner (`node:test`) and supertest. 33 tests:
+Built on Node's own test runner (`node:test`) and supertest. 35 tests:
 
 - **Unit:** scoring (every rule, the floor, difficulty multipliers), puzzle locks (deterministic, no answer or seed ever in the public view, every fuse board solvable), hunches (escalate, never name the killer), achievements, case validation, daily keys.
 - **API:** refresh-token rotation and replay rejection, privacy between players, the truth file never leaking while a case is open, a full Nightmare game (puzzles, hunch, one accusation only, reveal, stats), the per-difficulty question limit, squad mode (invite code, 4-player cap, shared state, votes, host-only accusation, shared credit), and the daily case (one per player, identical puzzles, ranked board).

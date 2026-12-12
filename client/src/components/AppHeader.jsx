@@ -26,6 +26,11 @@ export default function AppHeader() {
           <NavLink to="/leaderboard" className={(a) => `hidden sm:inline ${linkCls(a)}`}>
             Leaderboard
           </NavLink>
+          {user?.isAdmin && (
+            <NavLink to="/admin" className={(a) => `hidden sm:inline ${linkCls(a)}`}>
+              House
+            </NavLink>
+          )}
           <NavLink to="/profile" className="group flex items-center gap-2">
             <Avatar avatar={user.avatar} className="h-9 w-[30px] rounded-sm border border-ash group-hover:border-blood-bright" />
           </NavLink>

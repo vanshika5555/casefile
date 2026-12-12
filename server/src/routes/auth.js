@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { env } from '../config/env.js';
 import bcrypt from 'bcryptjs';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
@@ -40,9 +41,12 @@ const loginSchema = z.object({
 // compare against this when the user doesn't exist, so timing doesn't leak which accounts exist
 const DUMMY_HASH = bcrypt.hashSync('casefile-dummy-password', 12);
 
+/** what a signed-in player sees about themselves */
+const selfView = (user) => ({ ...user.toJSON(), following: undefined, isAdmin: env.ADMIN_USERNAMES.includes(user.username) });
+
 function sendSession(res, status, { user, accessToken, refreshToken }) {
   res.cookie(REFRESH_COOKIE, refreshToken, cookieOptions());
-  res.status(status).json({ ok: true, user: user.toJSON(), accessToken });
+  res.status(status).json({ ok: true, user: selfView(user), accessToken });
 }
 
 router.post('/register', limiter, validate(registerSchema), async (req, res) => {
@@ -108,7 +112,7 @@ router.post('/logout-all', requireAuth, async (req, res) => {
 router.get('/me', requireAuth, async (req, res) => {
   const user = await User.findById(req.auth.userId);
   if (!user) throw unauthorized('Account not found');
-  res.json({ ok: true, user: user.toJSON() });
+  res.json({ ok: true, user: selfView(user) });
 });
 
 export default router;

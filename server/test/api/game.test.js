@@ -130,6 +130,54 @@ describe('API', { skip }, () => {
     assert.equal(png.body.subarray(1, 4).toString(), 'PNG');
   });
 
+  test('friends: follow, profile counts, and a friends-only board', async () => {
+    const a = await detective(app);
+    const b = await detective(app);
+    const c = await detective(app);
+    for (const d of [a, b, c]) {
+      const id = (await d.post('/cases')).body.case.id;
+      for (const r of ROOMS) await d.post(`/cases/${id}/rooms/${r}/search`);
+      const cs = (await d.get(`/cases/${id}`)).body.case;
+      for (const l of cs.clues.filter((x) => x.locked)) await d.post(`/cases/${id}/clues/${l.id}/unlock`, { skip: true });
+      await d.post(`/cases/${id}/accuse`, { suspectId: KILLER, evidence: [DEMO_CASE.clues.find((x) => x.pointsTo === KILLER && !x.redHerring).id] });
+    }
+    assert.equal((await a.post(`/users/${b.user.username}/follow`)).status, 200);
+    assert.equal((await a.post(`/users/${a.user.username}/follow`)).status, 400, 'cannot follow yourself');
+    const prof = (await a.get(`/users/${b.user.username}`)).body.user;
+    assert.equal(prof.followers, 1);
+    assert.equal(prof.followedByMe, true);
+    const friends = (await a.get('/leaderboard/all-time?scope=friends')).body;
+    const names = friends.rows.map((r) => r.user.username).sort();
+    assert.deepEqual(names, [a.user.username, b.user.username].sort());
+    assert.ok(!names.includes(c.user.username));
+    await a.agent.delete(`/api/users/${b.user.username}/follow`).set('Authorization', `Bearer ${(await a.agent.post('/api/auth/refresh')).body.accessToken}`);
+    assert.equal((await a.get('/leaderboard/all-time?scope=friends')).body.rows.length, 1);
+  });
+
+  test('admin overview: closed to players, open to the house, and AI calls are logged', async () => {
+    const { env } = await import('../../src/config/env.js');
+    const { __setProvider } = await import('../../src/services/caseGenerator.js');
+    const boss = await detective(app);
+    assert.equal((await boss.get('/admin/overview')).status, 403);
+    env.ADMIN_USERNAMES.push(boss.user.username);
+    // a fake model that returns the demo case, so the AI path (and its log row) runs
+    __setProvider({ generateJson: async () => ({ json: structuredClone(DEMO_CASE), text: '{}' }) });
+    try {
+      assert.equal((await boss.post('/cases')).status, 201);
+    } finally {
+      __setProvider(null);
+    }
+    await new Promise((r) => setTimeout(r, 200)); // the log write is fire-and-forget
+    const o = await boss.get('/admin/overview');
+    assert.equal(o.status, 200);
+    assert.ok(o.body.players.total >= 1);
+    assert.equal(o.body.perDay.length, 14);
+    assert.ok(o.body.ai.cases.calls >= 1);
+    assert.equal(o.body.ai.cases.successRate, 100);
+    assert.equal((await boss.get('/auth/me')).body.user.isAdmin, true);
+    env.ADMIN_USERNAMES.length = 0;
+  });
+
   test('questions run out at the difficulty limit', async () => {
     const d = await detective(app);
     const id = (await d.post('/cases', { difficulty: 'nightmare' })).body.case.id;

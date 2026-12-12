@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { env } from '../config/env.js';
+import { logAi } from '../models/AiLog.js';
 import { Interrogation, moodFor } from '../models/Interrogation.js';
 import { buildSuspectSystem } from './ai/suspectPrompt.js';
 import { HttpError } from '../lib/httpError.js';
@@ -92,9 +93,12 @@ export async function ask({ caseDoc, owner, suspect, question, limit = env.QUEST
     // Gemini wants the first turn to be the user's
     while (messages.length && messages[0].role !== 'user') messages.shift();
     let result;
+    const started = Date.now();
     try {
       result = await ai.generateJson({ system: buildSuspectSystem(file, suspect, { stress: it.stress }), messages, temperature: 0.9 });
+      logAi({ kind: 'reply', ok: true, ms: Date.now() - started, model: env.AI_MODEL });
     } catch (err) {
+      logAi({ kind: 'reply', ok: false, ms: Date.now() - started, model: env.AI_MODEL, error: String(err.message).slice(0, 200) });
       console.error('[ai] interrogation failed:', err.message);
       throw new HttpError(502, `${suspect.name} stares at you in silence. (The AI could not be reached — try again.)`);
     }
