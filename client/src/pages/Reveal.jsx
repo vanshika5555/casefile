@@ -10,6 +10,7 @@ import DifficultyPicker, { DIFFS } from '../components/case/DifficultyPicker.jsx
 import { Loading } from '../components/auth/RequireAuth.jsx';
 import { Badge } from '../components/meta/Badges.jsx';
 import ShareButton from '../components/case/ShareButton.jsx';
+import NightReplay from '../components/case/NightReplay.jsx';
 
 function Verdict({ correct, accused, killer, onDone }) {
   // dramatic intro: the stamp slams, and if you were wrong the real killer flashes up
@@ -156,19 +157,14 @@ export default function Reveal() {
           ))}
         </div>
 
-        <div className="mt-12 grid gap-12 lg:grid-cols-2">
-          <div>
-            <h3 className="font-display text-3xl">The night, minute by minute</h3>
-            <ol className="mt-5 border-l border-ash">
-              {truth.timeline.map((t, i) => (
-                <li key={i} className="relative pb-5 pl-6">
-                  <span className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full bg-blood-bright" />
-                  <div className="font-type text-xs text-blood-bright">{t.time}</div>
-                  <p className="font-type text-sm text-paper-dim">{t.event}</p>
-                </li>
-              ))}
-            </ol>
+        <div className="mt-12">
+          <h3 className="font-display text-3xl">The night, minute by minute</h3>
+          <div className="mt-5">
+            <NightReplay timeline={truth.timeline} suspects={c.suspects} victim={c.victim} killerId={killer.id} />
           </div>
+        </div>
+
+        <div className="mt-12 max-w-3xl">
           <div>
             <h3 className="font-display text-3xl">How it could be solved</h3>
             <ol className="mt-5 space-y-3">

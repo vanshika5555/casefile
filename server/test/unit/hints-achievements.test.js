@@ -84,3 +84,17 @@ test('a requested scene reaches the prompt as quoted flavour, not instructions',
   assert.ok(!p.includes('occasion — a wedding'), 'seeds give way to the theme');
   assert.ok(buildUserPrompt({ occasion: 'a wedding', era: '1931', weather: 'fog' }).includes('occasion — a wedding'));
 });
+
+test('the night replay reads who was where from the truth timeline', async () => {
+  const { replayFrames } = await import('../../../client/src/lib/nightReplay.js');
+  const { DEMO_CASE: d } = await import('../../src/services/ai/demoCase.js');
+  const people = [...d.suspects.map((s) => ({ id: s.id, name: s.name })), { id: 'victim', name: d.victim.name }];
+  const frames = replayFrames(d.truth.timeline, people, 'victim');
+  const at = (time) => frames.find((f) => f.time === time);
+  assert.equal(at('22:15').where.victim, 'study');
+  assert.equal(at('22:20').where.s2, 'kitchen', '"cellar key" is not the cellar');
+  assert.equal(at('22:40').where.s1, 'garden');
+  assert.equal(at('22:15').where.s1, null, 'a shared surname does not place Vera with Edmund');
+  assert.ok(at('22:45').dead && !at('22:40').dead);
+  assert.equal(at('23:42').where.s4, 'study', 'whoever finds the body is where it lies');
+});
