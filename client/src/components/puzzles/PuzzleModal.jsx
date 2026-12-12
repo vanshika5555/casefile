@@ -15,6 +15,7 @@ import HiddenObjects from './HiddenObjects.jsx';
 import WritingDesk from './WritingDesk.jsx';
 import SpotDifference from './SpotDifference.jsx';
 import Bookshelf from './Bookshelf.jsx';
+import AlibiGrid from './AlibiGrid.jsx';
 
 export const PUZZLE_NAMES = {
   code: 'Combination lock',
@@ -31,9 +32,10 @@ export const PUZZLE_NAMES = {
   desk: 'The writing desk',
   spot: 'An hour apart',
   shelf: 'The bookcase',
+  alibi: 'Where was everyone?',
 };
 
-const GAMES = { code: CodeLock, cipher: CipherWheel, fingerprint: Fingerprint, slider: SlidingTiles, flashlight: FlashlightHunt, fuse: FuseBox, memory: MemoryPairs, morse: MorseWall, musicbox: MusicBox, letter: TornLetter, hidden: HiddenObjects, desk: WritingDesk, spot: SpotDifference, shelf: Bookshelf };
+const GAMES = { code: CodeLock, cipher: CipherWheel, fingerprint: Fingerprint, slider: SlidingTiles, flashlight: FlashlightHunt, fuse: FuseBox, memory: MemoryPairs, morse: MorseWall, musicbox: MusicBox, letter: TornLetter, hidden: HiddenObjects, desk: WritingDesk, spot: SpotDifference, shelf: Bookshelf, alibi: AlibiGrid };
 
 export default function PuzzleModal({ caseId, clue, onUnlocked, onClose }) {
   const [busy, setBusy] = useState(false);
@@ -85,7 +87,7 @@ export default function PuzzleModal({ caseId, clue, onUnlocked, onClose }) {
 
   return (
     <div className="fixed inset-0 z-[79] overflow-y-auto bg-ink/97 backdrop-blur" role="dialog" aria-modal="true" aria-label={PUZZLE_NAMES[clue.lock.type]}>
-      <div className={`mx-auto px-5 py-10 ${clue.lock.type === 'spot' ? 'max-w-6xl' : 'max-w-3xl'}`}>
+      <div className={`mx-auto px-5 py-10 ${clue.lock.type === 'spot' ? 'max-w-6xl' : clue.lock.type === 'alibi' ? 'max-w-5xl' : 'max-w-3xl'}`}>
         <div className="flex items-center justify-between font-type text-xs uppercase tracking-[0.3em]">
           <span className="text-blood-bright">
             Locked evidence · {ROOM_NAMES[clue.roomId] || clue.roomId}

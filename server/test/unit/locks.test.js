@@ -100,3 +100,28 @@ test('puzzle hints help without giving the answer away', () => {
     }
   }
 });
+
+test('every alibi grid has exactly one answer, and it gets bigger with difficulty', async () => {
+  const { alibiPuzzle, rng } = await import('../../src/services/locks.js');
+  const names = ['Ada', 'Bram', 'Cyril', 'Dora', 'Edith'];
+  const perms = (n) => (n === 1 ? [[0]] : perms(n - 1).flatMap((p) => Array.from({ length: n }, (_, i) => [...p.slice(0, i), n - 1, ...p.slice(i)])));
+  for (const [level, n] of [['easy', 3], ['normal', 4], ['nightmare', 5]]) {
+    for (let k = 0; k < 40; k++) {
+      const { params, answer } = alibiPuzzle(rng(`a${level}${k}`), n, names, level);
+      assert.equal(params.rooms.length, n);
+      assert.equal(answer.length, n);
+      // re-parse the plain-English statements and count solutions
+      const cs = params.clues.map((t) => {
+        const s = params.suspects.findIndex((x) => t.startsWith(x) || t.includes(` ${x} `));
+        const rs = params.rooms.map((rm, i) => (t.includes(rm) ? i : -1)).filter((i) => i >= 0);
+        if (/never left/.test(t)) return (p) => p[s] === rs[0];
+        if (/ or /.test(t)) return (p) => rs.includes(p[s]);
+        return (p) => p[s] !== rs[0];
+      });
+      const sols = perms(n).filter((p) => cs.every((f) => f(p)));
+      assert.equal(sols.length, 1, `${level} #${k}: ${params.clues.join(' | ')}`);
+      assert.equal(sols[0].join(''), answer);
+      if (level !== 'easy') assert.ok(!params.clues.some((t) => /never left/.test(t)), 'no free answers above easy');
+    }
+  }
+});

@@ -64,7 +64,7 @@ export function fingerprintPaths(shapeSeed, jitterSeed) {
   return paths;
 }
 
-export const PUZZLE_TYPES = ['code', 'cipher', 'slider', 'fingerprint', 'flashlight', 'fuse', 'memory', 'morse', 'musicbox', 'letter', 'hidden', 'desk', 'spot', 'shelf'];
+export const PUZZLE_TYPES = ['code', 'cipher', 'slider', 'fingerprint', 'flashlight', 'fuse', 'memory', 'morse', 'musicbox', 'letter', 'hidden', 'desk', 'spot', 'shelf', 'alibi'];
 // skill puzzles, verified client-side
 export const CLIENT_SOLVED = new Set(['slider', 'flashlight', 'fuse', 'memory', 'musicbox', 'letter', 'hidden', 'spot']);
 
@@ -108,9 +108,9 @@ const LETTERS = [
 
 /* difficulty knobs for the mini-games themselves */
 export const LEVELS = {
-  easy: { diffs: 3, shelfRiddle: 0, books: 10, fuse: [3, 4], faces: 4, morseMax: 4, notes: 4, strips: 4, slider: 3, spots: 2, beam: 1.4, hidden: 3, hiddenSize: 0.075, hiddenAlpha: 0.8, deskObjects: 3, bookPages: 3 },
-  normal: { diffs: 5, shelfRiddle: 1, books: 14, fuse: [4, 5], faces: 5, morseMax: 5, notes: 6, strips: 5, slider: 3, spots: 3, beam: 1, hidden: 5, hiddenSize: 0.055, hiddenAlpha: 0.6, deskObjects: 5, bookPages: 5 },
-  nightmare: { diffs: 7, shelfRiddle: 2, books: 18, fuse: [5, 6], faces: 6, morseMax: 9, notes: 8, strips: 6, slider: 4, spots: 4, beam: 0.75, hidden: 6, hiddenSize: 0.042, hiddenAlpha: 0.42, deskObjects: 5, bookPages: 7 },
+  easy: { alibi: 3, diffs: 3, shelfRiddle: 0, books: 10, fuse: [3, 4], faces: 4, morseMax: 4, notes: 4, strips: 4, slider: 3, spots: 2, beam: 1.4, hidden: 3, hiddenSize: 0.075, hiddenAlpha: 0.8, deskObjects: 3, bookPages: 3 },
+  normal: { alibi: 4, diffs: 5, shelfRiddle: 1, books: 14, fuse: [4, 5], faces: 5, morseMax: 5, notes: 6, strips: 5, slider: 3, spots: 3, beam: 1, hidden: 5, hiddenSize: 0.055, hiddenAlpha: 0.6, deskObjects: 5, bookPages: 5 },
+  nightmare: { alibi: 5, diffs: 7, shelfRiddle: 2, books: 18, fuse: [5, 6], faces: 6, morseMax: 9, notes: 8, strips: 6, slider: 4, spots: 4, beam: 0.75, hidden: 6, hiddenSize: 0.042, hiddenAlpha: 0.42, deskObjects: 5, bookPages: 7 },
 };
 
 const HIDDEN_ITEMS = ['key', 'ring', 'knife', 'glasses', 'watch', 'feather', 'skull', 'candle', 'coin', 'bottle', 'scissors', 'spoon'];
@@ -196,6 +196,52 @@ function spotPuzzle(r, L, roomId) {
 
 const DESK_WORDS = ['ASHES', 'RAVEN', 'MIDNIGHT', 'LANTERN', 'THORN', 'VELVET', 'HOLLOW', 'EMBER', 'WIDOW', 'CROWN', 'MARROW', 'SILENCE', 'ORCHID', 'CINDER', 'GALLOWS', 'FROST'];
 const DESK_OBJECTS = ['book', 'photo', 'envelope', 'drawer', 'painting'];
+export const ALIBI_ROOMS = ['the study', 'the hallway', 'the kitchen', 'the library', 'the garden', 'the cellar'];
+
+function permutations(n) {
+  if (n === 1) return [[0]];
+  const out = [];
+  for (const p of permutations(n - 1)) for (let i = 0; i <= p.length; i++) out.push([...p.slice(0, i), n - 1, ...p.slice(i)]);
+  return out;
+}
+const fits = (perm, c) => (c.k === 'is' ? perm[c.s] === c.r : c.k === 'not' ? perm[c.s] !== c.r : c.rs.includes(perm[c.s]));
+
+/** who was where: a logic grid with exactly one answer. perm[suspect] = room index */
+export function alibiPuzzle(r, n, names, level) {
+  const rooms = shuffle(ALIBI_ROOMS, r).slice(0, n);
+  const all = permutations(n);
+  const truth = all[Math.floor(r() * all.length)];
+  const pool = [];
+  for (let s = 0; s < n; s++)
+    for (let rm = 0; rm < n; rm++) {
+      if (truth[s] === rm) {
+        if (level === 'easy') pool.push({ k: 'is', s, r: rm });
+      } else {
+        pool.push({ k: 'not', s, r: rm });
+        if (level !== 'easy') pool.push({ k: 'or', s, rs: r() < 0.5 ? [truth[s], rm] : [rm, truth[s]] });
+      }
+    }
+  const order = shuffle(pool, r);
+  const left = (cs) => all.filter((p) => cs.every((c) => fits(p, c))).length;
+  const chosen = [];
+  for (const c of order) {
+    if (left(chosen) === 1) break;
+    if (left([...chosen, c]) < left(chosen)) chosen.push(c);
+  }
+  // drop anything the others already imply, so every statement matters
+  for (let i = chosen.length - 1; i >= 0; i--) {
+    const without = chosen.filter((_, k) => k !== i);
+    if (left(without) === 1) chosen.splice(i, 1);
+  }
+  const say = (c) => {
+    const who = names[c.s];
+    if (c.k === 'is') return `${who} never left ${rooms[c.r]}.`;
+    if (c.k === 'not') return r() < 0.5 ? `Nobody saw ${who} in ${rooms[c.r]}.` : `${who} was not in ${rooms[c.r]}.`;
+    return `${who} was in ${rooms[c.rs[0]]} or ${rooms[c.rs[1]]}.`;
+  };
+  return { params: { suspects: names.slice(0, n), rooms, clues: shuffle(chosen, r).map(say) }, answer: truth.join('') };
+}
+
 export const DESK_NAMES = { book: 'the book', photo: 'the photograph', envelope: 'the envelope', drawer: 'the desk drawer', painting: 'the painting' };
 const DESK_RIDDLES = {
   book: ['Read the last page of the book on the desk.', 'The answer is written where the story ends.', 'Where every tale falls silent, the word waits.'],
@@ -245,6 +291,7 @@ export function generateLocks(caseId, file, lockDelta = 0, level = 'normal') {
     if (type === 'code' && !codes.length) type = 'cipher';
     if (type === 'memory' && faces.length < 4) type = 'morse';
     if ((type === 'hidden' || type === 'spot') && !clue.roomId) type = 'desk';
+    if (type === 'alibi' && file.suspects.length < 3) type = 'shelf';
     const seed = Math.floor(r() * 1e9);
 
     if (type === 'code') {
@@ -312,6 +359,15 @@ export function generateLocks(caseId, file, lockDelta = 0, level = 'normal') {
         prompt: 'Two photographs of the same room, taken an hour apart. Someone moved things. Find every difference.',
         params: { ...spotPuzzle(r, L, clue.roomId), alpha: Math.max(0.55, L.hiddenAlpha) },
         answer: 'solved',
+      };
+    } else if (type === 'alibi') {
+      const n = Math.min(L.alibi, file.suspects.length);
+      const p = alibiPuzzle(r, n, file.suspects.map((x) => x.name), level);
+      locks[clue.id] = {
+        type,
+        prompt: 'The clock in the hall stopped at the moment of the scream. Put every suspect in exactly one room, one person to a room.',
+        params: p.params,
+        answer: p.answer,
       };
     } else if (type === 'shelf') {
       const p = shelfPuzzle(r, L);
@@ -395,6 +451,11 @@ export function hintFor(lock, clue) {
     case 'shelf': {
       const b = p.books[Number(lock.answer)];
       return { text: `The book you want has a ${b.color} spine.`, data: { color: b.color } };
+    }
+    case 'alibi': {
+      const s = Math.floor(lock.answer.length / 2);
+      const room = Number(lock.answer[s]);
+      return { text: `${p.suspects[s]} was in ${p.rooms[room]}. It is now inked into the grid.`, data: { fixed: { s, r: room } } };
     }
     case 'spot':
       return { text: 'The places that changed glow faintly for a moment.', assist: true };
