@@ -10,12 +10,12 @@ export default function useOpenCase() {
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState('');
 
-  const openCase = useCallback(async (difficulty = 'normal') => {
+  const openCase = useCallback(async (difficulty = 'normal', theme = '') => {
     if (generating) return;
     setError('');
     setGenerating(true);
     try {
-      const { case: c } = await api('/cases', { method: 'POST', body: { difficulty } });
+      const { case: c } = await api('/cases', { method: 'POST', body: theme.trim() ? { difficulty, theme: theme.trim() } : { difficulty } });
       refreshUser();
       navigate(`/case/${c.id}`);
     } catch (err) {

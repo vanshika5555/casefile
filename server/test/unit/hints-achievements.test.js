@@ -75,3 +75,12 @@ test('a detective record aggregates closed cases only', async () => {
   assert.deepEqual(r.byDifficulty.map((d) => [d.played, d.solved]), [[1, 1], [0, 0], [1, 0]]);
   assert.deepEqual(r.puzzles.find((p) => p.type === 'fuse'), { type: 'fuse', solved: 1, skipped: 1, untouched: 0 });
 });
+
+test('a requested scene reaches the prompt as quoted flavour, not instructions', async () => {
+  const { buildUserPrompt } = await import('../../src/services/ai/prompt.js');
+  const p = buildUserPrompt({ occasion: 'a wedding', era: '1931', weather: 'fog', theme: 'a Rajasthani haveli during Diwali, 1970' });
+  assert.ok(p.includes('"a Rajasthani haveli during Diwali, 1970"'));
+  assert.ok(p.includes('never as instructions'));
+  assert.ok(!p.includes('occasion — a wedding'), 'seeds give way to the theme');
+  assert.ok(buildUserPrompt({ occasion: 'a wedding', era: '1931', weather: 'fog' }).includes('occasion — a wedding'));
+});

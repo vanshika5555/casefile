@@ -78,7 +78,7 @@ export default function Reveal() {
     <main className="relative min-h-dvh overflow-hidden pb-24">
       {intro && <Verdict correct={accusation.correct} accused={accused} killer={killer} onDone={() => setIntro(false)} />}
       {generating && <GeneratingOverlay />}
-      {picking && !generating && <DifficultyPicker onClose={() => setPicking(false)} onPick={(d) => { setPicking(false); openCase(d); }} />}
+      {picking && !generating && <DifficultyPicker onClose={() => setPicking(false)} onPick={(d, theme) => { setPicking(false); openCase(d, theme); }} />}
       <div className="lamp flicker pointer-events-none absolute inset-x-0 -top-10 h-[70vh]" />
       <div className="vignette pointer-events-none fixed inset-0" />
       <AppHeader />

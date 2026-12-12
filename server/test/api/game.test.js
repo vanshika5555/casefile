@@ -178,6 +178,23 @@ describe('API', { skip }, () => {
     env.ADMIN_USERNAMES.length = 0;
   });
 
+  test('a requested scene is validated and passed to the case writer', async () => {
+    const { __setProvider } = await import('../../src/services/caseGenerator.js');
+    const d = await detective(app);
+    assert.equal((await d.post('/cases', { theme: '<script>x</script>' })).status, 400);
+    assert.equal((await d.post('/cases', { theme: 'x'.repeat(200) })).status, 400);
+    let seen = '';
+    __setProvider({ generateJson: async ({ messages }) => ((seen = messages[0].text), { json: structuredClone(DEMO_CASE), text: '{}' }) });
+    try {
+      const r = await d.post('/cases', { difficulty: 'easy', theme: 'A monsoon wedding in an old Kolkata mansion' });
+      assert.equal(r.status, 201);
+      assert.equal(r.body.case.theme, 'A monsoon wedding in an old Kolkata mansion');
+      assert.ok(seen.includes('"A monsoon wedding in an old Kolkata mansion"'));
+    } finally {
+      __setProvider(null);
+    }
+  });
+
   test('questions run out at the difficulty limit', async () => {
     const d = await detective(app);
     const id = (await d.post('/cases', { difficulty: 'nightmare' })).body.case.id;

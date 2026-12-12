@@ -230,6 +230,7 @@ export default function CaseFile() {
         <p className="mt-4 font-type text-xs uppercase tracking-[0.25em] text-smoke">
           {c.setting.name} · {c.setting.era} · {c.setting.occasion} · {c.setting.weather}
         </p>
+        {c.theme && <p className="mt-2 font-type text-xs text-brass">Your scene: “{c.theme}”</p>}
         <SquadBar c={c} setC={setC} online={online} onLeave={leaveSquad} />
       </section>
 

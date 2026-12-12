@@ -17,6 +17,7 @@ const caseSchema = new mongoose.Schema(
     // clueId → 'solved' | 'skipped'
     unlocked: { type: mongoose.Schema.Types.Mixed, default: {} },
     difficulty: { type: String, enum: ['easy', 'normal', 'nightmare'], default: 'normal' },
+    theme: { type: String, default: null, maxlength: 140 }, // the scene the player asked for
     hints: { type: [{ _id: false, level: Number, kind: String, text: String, at: Date }], default: [] },
     lockHints: { type: [String], default: [] }, // clue ids whose puzzle hint was taken
     pinned: { type: [String], default: [] },
@@ -77,6 +78,7 @@ export function toPublicCase(doc, file) {
     source: doc.source,
     daily: doc.daily || null,
     difficulty: doc.difficulty || 'normal',
+    theme: doc.theme || null,
     questionsPerSuspect: difficultyOf(doc).questions,
     hints: (doc.hints || []).map(({ level, text }) => ({ level, text })),
     hintsLeft: MAX_HINTS - (doc.hints?.length || 0),

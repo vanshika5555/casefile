@@ -1,4 +1,12 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+
+const SCENES = [
+  'A monsoon wedding in an old Kolkata mansion, 1962',
+  'A Diwali party in a Rajasthani haveli',
+  'A snowed-in ski lodge in the Alps, 1930s',
+  'A film star’s birthday at a Bombay bungalow, 1975',
+  'A séance in a Victorian manor in Edinburgh',
+];
 
 export const DIFFS = {
   easy: { label: 'Easy', cls: 'border-emerald-500/60 text-emerald-400' },
@@ -28,6 +36,7 @@ const OPTIONS = [
 ];
 
 export default function DifficultyPicker({ onPick, onClose }) {
+  const [theme, setTheme] = useState('');
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -42,11 +51,29 @@ export default function DifficultyPicker({ onPick, onClose }) {
           <button onClick={onClose} className="text-smoke hover:text-paper">Close ✕</button>
         </div>
         <h2 className="mt-3 font-display text-5xl sm:text-6xl">How dark is tonight?</h2>
+        <div className="mt-8">
+          <label htmlFor="scene" className="font-type text-[11px] uppercase tracking-[0.3em] text-brass">Set the scene · optional</label>
+          <input
+            id="scene"
+            value={theme}
+            onChange={(e) => setTheme(e.target.value.replace(/[<>{}`]/g, '').slice(0, 140))}
+            placeholder="Leave empty for a surprise, or describe where and when it happens"
+            className="mt-2 w-full rounded-sm border border-ash bg-ink px-4 py-3 font-display text-xl text-paper outline-none placeholder:text-smoke/70 focus:border-brass"
+          />
+          <div className="mt-2 flex flex-wrap gap-2">
+            {SCENES.map((s) => (
+              <button key={s} type="button" onClick={() => setTheme(s)} className="rounded-full border border-ash px-3 py-1 font-type text-[11px] text-paper-dim hover:border-brass hover:text-paper">
+                {s}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 font-type text-[11px] text-smoke">The AI builds the house, the guests and the murder around it. It always happens in one big house.</p>
+        </div>
         <div className="mt-10 grid gap-5 md:grid-cols-3">
           {OPTIONS.map((o) => (
             <button
               key={o.id}
-              onClick={() => onPick(o.id)}
+              onClick={() => onPick(o.id, theme)}
               className={`group relative flex flex-col overflow-hidden rounded-sm border p-6 text-left transition hover:-translate-y-1 ${
                 o.id === 'nightmare'
                   ? 'border-blood-bright/70 bg-[radial-gradient(ellipse_at_top,rgba(125,10,16,0.45),transparent_70%)] hover:shadow-[0_0_60px_rgba(196,20,31,0.35)]'

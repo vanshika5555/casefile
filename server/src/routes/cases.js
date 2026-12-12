@@ -23,11 +23,18 @@ router.use(requireDb, requireAuth);
 
 const inFlight = new Set(); // one generation per player at a time
 
-const createSchema = z.object({ difficulty: z.enum(DIFFICULTY_IDS).default('normal') }).default({ difficulty: 'normal' });
+const createSchema = z
+  .object({
+    difficulty: z.enum(DIFFICULTY_IDS).default('normal'),
+    // a scene the player wants: plain words, no markup, short
+    theme: z.string().trim().max(140, 'Keep the scene under 140 characters').regex(/^[^<>{}`]*$/, 'Plain words only').optional(),
+  })
+  .default({ difficulty: 'normal' });
 
 router.post('/', validate(createSchema), async (req, res) => {
   const owner = req.auth.userId;
   const difficulty = req.body?.difficulty || 'normal';
+  const theme = req.body?.theme ? req.body.theme.replace(/\s+/g, ' ') : null;
   if (inFlight.has(owner)) throw new HttpError(429, 'A case is already being written for you.');
 
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
@@ -36,9 +43,9 @@ router.post('/', validate(createSchema), async (req, res) => {
 
   inFlight.add(owner);
   try {
-    const { file, source, model } = await generateCase({ suspectCount: DIFFICULTIES[difficulty].suspects });
+    const { file, source, model } = await generateCase({ suspectCount: DIFFICULTIES[difficulty].suspects, theme });
     const number = String(Math.floor(1000 + Math.random() * 9000));
-    const doc = await Case.create({ owner, number, source, model, title: file.title, file, difficulty });
+    const doc = await Case.create({ owner, number, source, model, title: file.title, file, difficulty, theme: source === 'demo' ? null : theme });
     await User.updateOne({ _id: owner }, { $inc: { 'stats.casesPlayed': 1 } });
     res.status(201).json({ ok: true, case: toPublicCase(doc, file) });
   } finally {

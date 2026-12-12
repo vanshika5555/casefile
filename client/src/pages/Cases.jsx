@@ -34,7 +34,7 @@ export default function Cases() {
       <div className="lamp flicker pointer-events-none absolute inset-x-0 -top-10 h-[60vh]" />
       <div className="vignette pointer-events-none fixed inset-0" />
       {generating && <GeneratingOverlay />}
-      {picking && !generating && <DifficultyPicker onClose={() => setPicking(false)} onPick={(d) => { setPicking(false); openCase(d); }} />}
+      {picking && !generating && <DifficultyPicker onClose={() => setPicking(false)} onPick={(d, theme) => { setPicking(false); openCase(d, theme); }} />}
       <AppHeader />
 
       <section className="relative z-10 mx-auto max-w-6xl px-6 py-14 sm:px-10">
