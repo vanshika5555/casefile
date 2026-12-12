@@ -22,7 +22,27 @@
     <title>CASEFILE — AI Detective</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- shown until React mounts; plain CSS so it appears even before any JS arrives -->
+      <style>
+        .boot{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#050505;color:#d9ccb2;font-family:Georgia,'Times New Roman',serif;text-align:center;padding:24px}
+        .boot-mark{font-size:22px;letter-spacing:.35em}
+        .boot-mark b{color:#e5484d;font-weight:400}
+        .boot-flame{width:10px;height:18px;border-radius:50% 50% 45% 45%;background:#ffd27a;box-shadow:0 0 22px 8px rgba(255,190,90,.45);animation:boot-flick 1.4s infinite alternate}
+        .boot-candle{width:14px;height:44px;background:#e9e1cf;border-radius:2px;margin-top:-18px}
+        .boot-line{font:12px/1.6 ui-monospace,Menlo,monospace;letter-spacing:.25em;text-transform:uppercase;color:#958e83}
+        .boot-slow{max-width:22rem;font:13px/1.6 ui-monospace,Menlo,monospace;color:#958e83;opacity:0;animation:boot-in .8s 6s forwards}
+        @keyframes boot-flick{0%{transform:scale(1) rotate(-2deg);opacity:.9}100%{transform:scale(1.12,.92) rotate(2deg);opacity:1}}
+        @keyframes boot-in{to{opacity:1}}
+        @media (prefers-reduced-motion:reduce){.boot-flame{animation:none}.boot-slow{animation-duration:0s}}
+      </style>
+      <div class="boot" role="status" aria-live="polite">
+        <div class="boot-mark">CASE<b>FILE</b></div>
+        <div><div class="boot-flame"></div><div class="boot-candle"></div></div>
+        <div class="boot-line">Opening the house…</div>
+        <p class="boot-slow">The house was asleep. Waking it can take up to a minute on the first visit. It only happens once.</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -76,6 +76,16 @@ More than half the evidence in every case is locked behind one of fourteen mini-
 
 Locks are generated deterministically from the case id (seeded RNG), only seeds and answers are stored (≈250 bytes per lock), and the public view never contains an answer or a seed. Wrong answers are rate-limited (12 per minute per lock). Solving earns +40; giving up forces the lock open for −75.
 
+## Staying awake
+
+Render's free plan sleeps after 15 idle minutes. Three things soften that:
+
+- `.github/workflows/uptime.yml` hits `/api/health` and the front page every 10 minutes. It keeps the service warm, and it fails (so GitHub emails the owner) if the site doesn't answer or the database isn't connected.
+- `index.html` carries a plain-CSS loading screen that appears before any JavaScript. After 6 seconds it explains the cold start.
+- `/api/health` reports the deployed commit (`RENDER_GIT_COMMIT`), so a deploy can be confirmed from the browser.
+
+GitHub pauses scheduled workflows in repositories with no activity for 60 days.
+
 ## How it's built
 
 `/how-it-works` is a public, dossier-style tour of the engineering for anyone reviewing the project: an architecture diagram, six "exhibits" (case writer, interrogations, puzzle locks, auth, squads, quality) and live totals from `GET /api/stats`. The totals are anonymous counts cached for a minute, and guests are excluded. It links to this repository and lets a visitor start playing as a guest.
